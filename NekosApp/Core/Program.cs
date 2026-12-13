@@ -41,7 +41,7 @@ internal static class Program
 			Timeout = TimeSpan.FromSeconds(30),
 			DefaultRequestHeaders =
 			{
-				{ "User-Agent", $"Mozilla/5.0 (compatible; NekoHttpClient/{AppVersion}; +https://nekosia.cat)" }
+				{ "User-Agent", $"AnimeImages/{AppVersion} (+https://nekosia.cat)" }
 			}
 		};
 	}
