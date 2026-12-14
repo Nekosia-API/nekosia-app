@@ -85,6 +85,7 @@ internal static class ConfigHelper
 		{
 			{ "SessionType", "1" },
 			{ "CompressedImages", "False" },
+			{ "HideAI", "False" },
 			{ "GradientBackground", "True" },
 			{ "AutoLoadImage", "True" },
 			{ "StartWithWindows", "False" },

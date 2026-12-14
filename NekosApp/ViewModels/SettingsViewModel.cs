@@ -58,6 +58,7 @@ public sealed class SettingsViewModel : ObservableObject
 		[
 			new("GradientBackground", true),
 			new("CompressedImages"),
+			new("HideAI"),
 			new("AutoLoadImage", true),
 			new("StartWithWindows", changed: StartupHelper.Set),
 			new("ClearDataOnExit"),

@@ -28,6 +28,7 @@ internal static partial class NekosiaService
 			query.Add($"session=id&id={Uri.EscapeDataString(SessionHelper.SessionId)}");
 		else if (session == "2") query.Add("session=ip");
 		if (compressedPreview || ConfigHelper.GetSetting("CompressedImages", "False") == "True") query.Add("compressed=true");
+		if (ConfigHelper.GetSetting("HideAI", "False") == "True") query.Add("hideAI=true");
 		string url = $"https://api.nekosia.cat/api/v1/images/{Uri.EscapeDataString(category)}";
 		if (query.Count > 0) url += "?" + string.Join('&', query);
 		NekosiaResponse? response = await Program.NekoHttpClient.GetFromJsonAsync<NekosiaResponse>(url, cancellationToken);

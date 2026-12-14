@@ -81,6 +81,8 @@ jobs:
 
       - name: Build packages
         shell: pwsh
+        env:
+          NEKOSIA_ANIME_IMAGES_BUGSNAG_API_KEY: ${{ secrets.BUGSNAG_API_KEY }}
         run: dotnet run --project Packaging -c Release -- --iscc "$env:RUNNER_TEMP\InnoSetup7\ISCC.exe"
 
       - name: Check the produced files

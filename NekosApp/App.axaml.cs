@@ -26,16 +26,6 @@ public class App : Application
 	{
 		if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 		{
-			Directory.CreateDirectory(Program.AppData);
-			Program.Logger = LogHelper.Initialize(Path.Combine(AppContext.BaseDirectory, "NLog.config"), Program.AppVersion);
-			AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-			{
-				if (e.ExceptionObject is Exception ex)
-				{
-					Program.Logger.Fatal(ex, "Unhandled exception");
-					LogManager.Flush();
-				}
-			};
 			Dispatcher.UIThread.UnhandledException += (_, e) =>
 			{
 				e.Handled = true;
@@ -150,8 +140,8 @@ public class App : Application
 		{
 			BrowserHistoryRepository.Shutdown();
 			ImageIdsRepository.Shutdown();
-			Program.NekoHttpClient.Dispose();
 			LogManager.Shutdown();
+			Program.NekoHttpClient.Dispose();
 		}
 	}
 }

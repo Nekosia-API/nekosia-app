@@ -1,5 +1,7 @@
+using AnimeImages.Core;
 using AnimeImages.Helpers;
 using Avalonia;
+using NLog;
 
 namespace AnimeImages;
 
@@ -19,6 +21,14 @@ internal static class Desktop
 		using var instance = SingleInstance.TryAcquire(@"Local\NekosiaApiApp.Activate");
 		if (instance == null) return IsSmokeTest ? 1 : 0;
 		Instance = instance;
+		Directory.CreateDirectory(Program.AppData);
+		Program.Logger = LogHelper.Initialize(Path.Combine(AppContext.BaseDirectory, "NLog.config"), Program.AppVersion);
+		AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+		{
+			if (e.ExceptionObject is not Exception ex) return;
+			Program.Logger.Fatal(ex, "Unhandled exception");
+			LogManager.Flush(TimeSpan.FromSeconds(4));
+		};
 		return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 	}
 

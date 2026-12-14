@@ -6,6 +6,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using NLog;
 
 namespace AnimeImages.Views;
 
@@ -48,13 +49,13 @@ public partial class ErrorWindow : Window
 
 	public static void ShowError(string message, Exception? exception = null, bool fatal = true)
 	{
-		Program.Logger?.Error(exception, "{Message}", message);
 		if (!Dispatcher.UIThread.CheckAccess())
 		{
 			Dispatcher.UIThread.Post(() => ShowError(message, exception, fatal));
 			return;
 		}
 
+		Program.Logger?.Log(fatal ? LogLevel.Fatal : LogLevel.Error, exception, message);
 		if (_showing) return;
 		_showing = true;
 		try

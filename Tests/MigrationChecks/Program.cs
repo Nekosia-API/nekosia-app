@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using AnimeImages.Data.Repositories;
 using AnimeImages.Helpers;
 using AnimeImages.Models;
@@ -84,6 +85,16 @@ try
 	await NekosiaService.FetchAsync("", CancellationToken.None, true);
 	Check(handler.LastRequest!.AbsolutePath == "/api/v1/images/random", "Random reminder category");
 	Check(handler.LastRequest!.Query == "?compressed=true", "Compressed reminder preview");
+	var settings = new AnimeImages.ViewModels.SettingsViewModel();
+	settings.Options["HideAI"].Value = true;
+	Check(File.ReadLines(TestProgram.Config).Contains("HideAI=True") && new AnimeImages.ViewModels.SettingsViewModel().Options["HideAI"].Value, "AI filter persists in settings");
+	await NekosiaService.FetchAsync("catgirl", CancellationToken.None);
+	Check(handler.LastRequest!.Query == "?hideAI=true", "Exclude AI images in category requests");
+	await NekosiaService.FetchAsync("", CancellationToken.None, true);
+	Check(handler.LastRequest!.Query == "?compressed=true&hideAI=true", "Exclude AI images in random reminders");
+	settings.Options["HideAI"].Value = false;
+	await NekosiaService.FetchAsync("catgirl", CancellationToken.None);
+	Check(handler.LastRequest!.Query == "", "Turning off the AI filter restores the default request");
 	var invalidRejected = false;
 	try { NekosiaService.Validate(new NekosiaResponse { Id = "bad", Image = new ImageUrls(new ImageDetail("http://example.com/image.jpg"), null) }); }
 	catch (InvalidDataException) { invalidRejected = true; }
@@ -191,6 +202,43 @@ try
 	Check(SessionHelper.SessionId != newId && SessionHelper.SessionId == await File.ReadAllTextAsync(sessionFile), "Clear local data replaces the saved session ID");
 	Check(File.Exists(download) && ConfigHelper.GetSetting("SessionType") == "0", "Clear local data keeps downloads and the selected mode");
 	CertificateChecks.Run(Check);
+
+	using (var factory = new LogFactory())
+	{
+		const string key = "0123456789abcdef0123456789abcdef";
+		var config = new NLog.Config.LoggingConfiguration(factory);
+		config.AddRule(LogLevel.Error, LogLevel.Fatal, new BugsnagTarget(key), "Nekosia");
+		factory.Configuration = config;
+		var logger = factory.GetLogger("Nekosia");
+		logger.Error(new OperationCanceledException(), "Canceled");
+		factory.Flush();
+		Check(handler.Report == null, "Canceled operations skip Bugsnag");
+		logger.Error(new IOException("private-value"), "Unable to save setting {Key}", "private-value");
+		factory.Flush();
+		using var handled = JsonDocument.Parse(handler.Report!);
+		var handledEvent = handled.RootElement.GetProperty("events")[0];
+		Check(!handledEvent.GetProperty("unhandled").GetBoolean() && handledEvent.GetProperty("severity").GetString() == "error" && !handler.Report!.Contains("private-value"), "Handled errors omit exception messages and log arguments");
+		Check(handledEvent.GetProperty("device").GetProperty("osName").GetString() == System.Runtime.InteropServices.RuntimeInformation.OSDescription, "Bugsnag operating system");
+		try
+		{
+			throw new InvalidOperationException("private-value", new IOException("private-value")) { Data = { ["test"] = "private-value" } };
+		}
+		catch (InvalidOperationException ex)
+		{
+			logger.Fatal(ex, "Startup failed");
+		}
+		factory.Flush();
+		Check(handler.LastRequest?.Host == "notify.bugsnag.com" && handler.ReportKey == key, "Bugsnag endpoint and project key");
+		using var report = JsonDocument.Parse(handler.Report!);
+		var item = report.RootElement.GetProperty("events")[0];
+		var errors = item.GetProperty("exceptions");
+		Check(item.GetProperty("unhandled").GetBoolean() && errors.GetArrayLength() == 2, "Fatal report preserves nested exceptions");
+		Check(errors.EnumerateArray().Any(error => error.GetProperty("stacktrace").GetArrayLength() > 0), "Bugsnag stack trace");
+		Check(!handler.Report!.Contains("private-value") && !handler.Report.Contains("MigrationChecks/") && !handler.Report.Contains(@"MigrationChecks\"), "Bugsnag excludes raw messages and source paths");
+		Check(item.GetProperty("app").GetProperty("version").GetString() == TestProgram.AppVersion, "Bugsnag application version");
+		var runtime = item.GetProperty("metaData").GetProperty("runtime");
+		Check(runtime.GetProperty("timeZone").GetString() == TimeZoneInfo.Local.Id && runtime.GetProperty("localTime").GetDateTimeOffset() == item.GetProperty("device").GetProperty("time").GetDateTimeOffset(), "Bugsnag local time, time zone and UTC timestamp");
+	}
 
 	handler.WaitForCancellation = true;
 	using var cancellation = new CancellationTokenSource();

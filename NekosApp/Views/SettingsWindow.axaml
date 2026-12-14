@@ -36,6 +36,8 @@
 				<Border Classes="SectionBorder">
 					<StackPanel>
 						<TextBlock Classes="section" Text="Images" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12" />
+						<CheckBox x:Name="chkHideAI" Content="Hide AI-generated images" IsChecked="{Binding Options[HideAI].Value}" />
+						<TextBlock Classes="caption" Text="Skip images marked as AI-generated when loading new images and sending reminders." Foreground="{StaticResource TextSecondary}" Margin="0,0,0,12" TextWrapping="Wrap" />
 						<CheckBox x:Name="chkCompressedImages" Content="Use compressed images" IsChecked="{Binding Options[CompressedImages].Value}" />
 						<TextBlock Classes="caption" Text="Compressed images load faster. You may notice a slight drop in quality when you zoom in." Foreground="{StaticResource TextSecondary}" Margin="0,0,0,12" TextWrapping="Wrap" />
 						<CheckBox x:Name="chkGradientBackground" Content="Match the background to the image" IsChecked="{Binding Options[GradientBackground].Value}" />
