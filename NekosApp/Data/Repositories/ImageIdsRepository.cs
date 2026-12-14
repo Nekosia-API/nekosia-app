@@ -44,6 +44,17 @@ internal static class ImageIdsRepository
 		}
 	}
 
+	internal static void ClearCollection()
+	{
+		lock (Lock)
+		{
+			if (_database == null) throw new InvalidOperationException("The collection database is unavailable.");
+			using SqliteCommand command = _database.CreateCommand();
+			command.CommandText = "DELETE FROM ImageIds;";
+			command.ExecuteNonQuery();
+		}
+	}
+
 	internal static void SaveImageIdToDatabase(string imageId, string imageUrl, string booruUrl, string mainColor,
 		string[] colorPalette)
 	{

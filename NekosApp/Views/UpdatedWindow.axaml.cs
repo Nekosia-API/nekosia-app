@@ -44,7 +44,7 @@ public partial class UpdatedWindow : Window
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.MessageAsync(this, "Unable to open the release page", ex.Message);
+			await Dialogs.ReleasePageFailed.ShowAsync(this, ex);
 		}
 	}
 }

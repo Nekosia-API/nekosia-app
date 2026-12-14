@@ -1,6 +1,7 @@
 using System.Globalization;
 using AnimeImages.Core;
 using AnimeImages.Data.Repositories;
+using AnimeImages.Helpers;
 using AnimeImages.Services;
 using AnimeImages.ViewModels;
 using AnimeImages.Views.Controls;
@@ -42,34 +43,78 @@ public partial class SettingsWindow : Window
 	{
 		try
 		{
-			bool complete = true;
+			IsEnabled = false;
+			bool complete = _browsers.Length > 0;
 			foreach (BrowserHost browser in _browsers)
 				complete &= await browser.ClearDataAsync(data);
 			await Task.Run(after);
 			if (complete) NotificationWindow.Show(title, "The selected data was cleared.", NotificationWindow.NotificationType.Success);
-			else NotificationWindow.Show("Partially cleared", "App data was removed. The browser engine cache can only be cleared on Windows.", NotificationWindow.NotificationType.Warning);
+			else NotificationWindow.Show("Partially cleared", "The app removed the selected local records, but some browser data may remain.", NotificationWindow.NotificationType.Warning);
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.MessageAsync(this, "Unable to clear data", ex.Message);
+			NotificationWindow.Show("Cleanup incomplete", $"Some data may already have been removed. {ex.Message}", NotificationWindow.NotificationType.Error);
 		}
+		finally
+		{
+			IsEnabled = true;
+		}
+	}
+
+	private async void CopySession_Click(object? sender, RoutedEventArgs e)
+	{
+		try
+		{
+			if (Clipboard is not { } clipboard || SessionHelper.SessionId is not { Length: > 0 } id)
+			{
+				await Dialogs.CopySessionFailed.ShowAsync(this);
+				return;
+			}
+
+			await clipboard.SetTextAsync(id);
+			NotificationWindow.Show("Copied", "Session ID copied to the clipboard.", NotificationWindow.NotificationType.Success);
+		}
+		catch (Exception ex)
+		{
+			await Dialogs.CopySessionFailed.ShowAsync(this, ex);
+		}
+	}
+
+	private async void ResetSession_Click(object? sender, RoutedEventArgs e)
+	{
+		if (!await Dialogs.ResetSession.ShowAsync(this)) return;
+		try
+		{
+			SessionHelper.Reset();
+			NotificationWindow.Show("Session ID reset", "A new session ID has been saved.", NotificationWindow.NotificationType.Success);
+		}
+		catch (Exception ex)
+		{
+			await Dialogs.ResetSessionFailed.ShowAsync(this, ex);
+		}
+	}
+
+	private async void ClearLocalData_Click(object? sender, RoutedEventArgs e)
+	{
+		if (!await Dialogs.ClearLocalData.ShowAsync(this)) return;
+		await ClearAsync(BrowserData.All, NekosiaService.ClearLocalData, "Local data cleared");
 	}
 
 	private async void ClearCache_Click(object? sender, RoutedEventArgs e)
 	{
-		if (!await Dialogs.ConfirmAsync(this, "Clear browser cache?", "Cached web content and generated image previews will be removed.")) return;
+		if (!await Dialogs.ClearCache.ShowAsync(this)) return;
 		await ClearAsync(BrowserData.Cache, () => NekosiaService.ClearGradientCache(), "Cache cleared");
 	}
 
 	private async void ClearFavicons_Click(object? sender, RoutedEventArgs e)
 	{
-		if (!await Dialogs.ConfirmAsync(this, "Clear favicons and cookies?", "Clearing cookies may sign you out of sites you opened in Nekosia.")) return;
+		if (!await Dialogs.ClearCookies.ShowAsync(this)) return;
 		await ClearAsync(BrowserData.Cookies, FaviconService.ClearCache, "Favicons and cookies cleared");
 	}
 
 	private async void ClearHistory_Click(object? sender, RoutedEventArgs e)
 	{
-		if (!await Dialogs.ConfirmAsync(this, "Clear browsing history?", "This removes your browsing history. Your illustration collection is preserved.")) return;
+		if (!await Dialogs.ClearHistory.ShowAsync(this)) return;
 		await ClearAsync(BrowserData.History, BrowserHistoryRepository.ClearHistory, "History cleared");
 	}
 

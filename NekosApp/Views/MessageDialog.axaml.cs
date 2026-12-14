@@ -5,13 +5,15 @@ namespace AnimeImages.Views;
 
 public partial class MessageDialog : Window
 {
-	public MessageDialog() : this("Information", "", false)
+	public MessageDialog() : this("Information", "", DialogKind.Information)
 	{
 	}
 
-	internal MessageDialog(string title, string message, bool confirmation)
+	internal MessageDialog(string title, string message, DialogKind kind)
 	{
 		InitializeComponent();
+		Opened += (_, _) => Dialogs.PlaySound(kind);
+		bool confirmation = kind == DialogKind.Confirmation;
 		Title = title;
 		Message.Text = message;
 		Affirmative.Content = confirmation ? "Yes" : "OK";

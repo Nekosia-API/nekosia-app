@@ -19,13 +19,18 @@
 				<Border Classes="SectionBorder">
 					<StackPanel>
 						<TextBlock Classes="section" Text="Session Type" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,8" />
-						<TextBlock Text="Choose how the API tracks your session." Foreground="{StaticResource TextSecondary}" Margin="0,0,0,12" TextWrapping="Wrap" />
+						<TextBlock Text="Choose how the API reduces repeat images." Foreground="{StaticResource TextSecondary}" Margin="0,0,0,12" TextWrapping="Wrap" />
 						<ComboBox x:Name="cmbSessionType" AutomationProperties.Name="Session type" Margin="0,0,0,8" SelectedIndex="{Binding SessionIndex}">
 							<ComboBoxItem Content="No session (random images)" />
 							<ComboBoxItem Content="Session by ID (recommended)" />
 							<ComboBoxItem Content="Session by IP address" />
 						</ComboBox>
-						<TextBlock Classes="caption" Text="The API uses a session ID or IP address to reduce repeats within each category. Devices using the same IP address share an IP-based session." Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+						<TextBlock Classes="caption" Text="{Binding SessionDescription}" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+						<WrapPanel Margin="0,10,0,0">
+							<Button Classes="compact" Content="Copy session ID" Click="CopySession_Click" Margin="0,0,8,0" />
+							<Button Classes="compact" Content="Reset session ID" Click="ResetSession_Click" Margin="0,0,12,0" />
+							<HyperlinkButton Classes="inline" Content="Privacy policy" NavigateUri="https://nekosia.cat/documentation?page=privacy-policy#anime-images" VerticalAlignment="Center" />
+						</WrapPanel>
 					</StackPanel>
 				</Border>
 				<Border Classes="SectionBorder">
@@ -81,6 +86,8 @@
 							<Button Grid.Column="2" Content="Clear favicons and cookies" Click="ClearFavicons_Click" />
 							<Button Grid.Column="4" Content="Clear browsing history" Click="ClearHistory_Click" />
 						</Grid>
+						<TextBlock Classes="caption" Text="Clearing local data also removes your illustration collection and resets your session ID. Settings, logs, and downloaded files are kept." Foreground="{StaticResource TextSecondary}" Margin="0,14,0,8" TextWrapping="Wrap" />
+						<Button Content="Clear local data" Classes="compact danger" HorizontalAlignment="Left" Click="ClearLocalData_Click" />
 					</StackPanel>
 				</Border>
 				<Border Classes="SectionBorder">

@@ -143,6 +143,16 @@ internal static partial class NekosiaService
 		return url;
 	}
 
+	internal static void ClearLocalData()
+	{
+		SessionHelper.Reset();
+		BrowserHistoryRepository.ClearHistory();
+		FaviconService.ClearCache();
+		ImageIdsRepository.ClearCollection();
+		File.Delete(CollectionPagePath);
+		ClearGradientCache();
+	}
+
 	internal static int ClearGradientCache()
 	{
 		if (!Directory.Exists(GradientDirectory)) return 0;

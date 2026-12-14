@@ -33,7 +33,7 @@ public partial class MainWindow : Window
 		DataContext = _model;
 		Title = $"Nekosia App v{Program.AppVersion}";
 		_model.DisplayPageAsync = DisplayPageAsync;
-		_model.OperationFailed += async ex => await Dialogs.MessageAsync(this, "Error", ex.Message);
+		_model.OperationFailed += async ex => await Dialogs.ImageFailed.ShowAsync(this, ex);
 		_model.PropertyChanged += (_, e) =>
 		{
 			if (e.PropertyName == nameof(MainViewModel.IsBusy)) Cursor = _model.IsBusy ? BusyCursor : Cursor.Default;
@@ -265,7 +265,7 @@ public partial class MainWindow : Window
 		try
 		{
 			string? url = await NekosiaService.CreateCollectionPageAsync();
-			if (url == null) await Dialogs.MessageAsync(this, "Your collection is empty", "Choose a category and load an image to start your collection.");
+			if (url == null) await Dialogs.EmptyCollection.ShowAsync(this);
 			else NavigateToUrl(url);
 		}
 		catch (Exception ex)

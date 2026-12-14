@@ -28,7 +28,7 @@ public partial class HistoryWindow : Window
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.MessageAsync(this, "Unable to load history", ex.Message);
+			await Dialogs.LoadHistoryFailed.ShowAsync(this, ex);
 		}
 	}
 
@@ -59,7 +59,7 @@ public partial class HistoryWindow : Window
 
 	private async void Clear_Click(object? sender, RoutedEventArgs e)
 	{
-		if (!await Dialogs.ConfirmAsync(this, "Clear browsing history?", "This action permanently removes your browsing history.")) return;
+		if (!await Dialogs.ClearHistory.ShowAsync(this)) return;
 		try
 		{
 			await Task.Run(BrowserHistoryRepository.ClearHistory);
@@ -67,7 +67,7 @@ public partial class HistoryWindow : Window
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.MessageAsync(this, "Unable to clear history", ex.Message);
+			await Dialogs.ClearHistoryFailed.ShowAsync(this, ex);
 		}
 	}
 }

@@ -86,16 +86,8 @@
 		<Setter Property="CornerRadius" Value="4" />
 		<Setter Property="Padding" Value="8,4" />
 	</Style>
-	<Style Selector="Border.ContentBorder">
-		<Setter Property="Background" Value="{DynamicResource BackgroundTertiary}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource BorderPrimary}" />
-		<Setter Property="BorderThickness" Value="1" />
-		<Setter Property="CornerRadius" Value="6" />
-		<Setter Property="Padding" Value="16" />
-		<Setter Property="Margin" Value="0,0,0,16" />
-	</Style>
 	<Style Selector=":is(TextBlock).caption">
-		<Setter Property="FontSize" Value="13" />
+		<Setter Property="FontSize" Value="14" />
 	</Style>
 	<Style Selector=":is(TextBlock).section">
 		<Setter Property="FontSize" Value="16" />
@@ -172,7 +164,7 @@
 		<Setter Property="Padding" Value="0,0,12,0" />
 	</Style>
 	<Style Selector="ToolTip">
-		<Setter Property="FontSize" Value="13" />
+		<Setter Property="FontSize" Value="14" />
 	</Style>
 	<Style Selector="PathIcon.icon">
 		<Setter Property="Width" Value="16" />

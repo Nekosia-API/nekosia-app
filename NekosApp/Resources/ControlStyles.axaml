@@ -71,23 +71,6 @@
 	<Style Selector="Border.certificateDetail:pointerover">
 		<Setter Property="Background" Value="{DynamicResource DisabledBackground}" />
 	</Style>
-	<Style Selector="TextBlock.SectionHeader">
-		<Setter Property="Margin" Value="0,0,0,12" />
-	</Style>
-	<Style Selector="TextBlock.InfoLabel">
-		<Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-		<Setter Property="Margin" Value="0,0,0,4" />
-	</Style>
-	<Style Selector="TextBlock.InfoValue">
-		<Setter Property="FontWeight" Value="Medium" />
-		<Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-		<Setter Property="Margin" Value="0,0,0,12" />
-	</Style>
-	<Style Selector="Button.dev">
-		<Setter Property="Padding" Value="17,7" />
-		<Setter Property="Margin" Value="0,0,8,8" />
-		<Setter Property="MinWidth" Value="140" />
-	</Style>
 	<Style Selector="Button.historyEntry">
 		<Setter Property="Padding" Value="14,10" />
 		<Setter Property="Margin" Value="0,0,0,6" />

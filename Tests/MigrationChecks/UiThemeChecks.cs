@@ -22,10 +22,66 @@ internal static class UiThemeChecks
 		CheckHistoryList(check);
 		CheckBrowserButtons(check);
 		CheckAccessibility(check);
+		CheckPrivacyControls(check);
 		CheckInlineSpacing(check);
 		CheckErrorDialogs(check);
+#if DEBUG
+		CheckDevTools(check);
+		CheckDialogPreviews(check);
+#endif
 		CheckNotificationStack(check);
 	}
+
+#if DEBUG
+	private static void CheckDevTools(Action<bool, string> check)
+	{
+		var window = new Views.DevToolsWindow();
+		var root = (Control)window.Content!;
+		var tests = (ScrollViewer)window.FindControl<TabItem>("tabTesting")!.Content!;
+		foreach (var size in new[] { new Size(window.Width, window.Height), new Size(window.MinWidth, window.MinHeight) })
+		{
+			Realize(root);
+			root.Measure(size);
+			root.Arrange(new Rect(size));
+			var panel = (StackPanel)tests.Content!;
+			Realize(panel);
+			var available = new Size(tests.Bounds.Width - tests.Padding.Left - tests.Padding.Right, double.PositiveInfinity);
+			panel.Measure(available);
+			panel.Arrange(new Rect(0, 0, available.Width, panel.DesiredSize.Height));
+			var buttons = panel.GetVisualDescendants().OfType<Button>().Where(b => b.Tag is string).ToArray();
+			check(buttons.Count(b => b.Tag is "confirmation" or "information" or "error") == 3 &&
+				buttons.All(b => b.Bounds.Width > 0 && b.GetVisualDescendants().OfType<TextBlock>().Any(t =>
+					!t.TextLayout.TextLines.Any(line => line.HasCollapsed) && t.TextLayout.Width <= t.Bounds.Width + 1)),
+				$"Developer test buttons fit at {size.Width} px");
+			check(panel.GetVisualDescendants().OfType<TextBlock>().All(t => t.FontSize <= 16),
+				$"Developer test labels stay within the body and section scale at {size.Width} px");
+			if (size.Width == window.Width)
+				check(panel.DesiredSize.Height <= tests.Bounds.Height, "Developer tests fit without scrolling at the default size");
+		}
+	}
+
+	private static void CheckDialogPreviews(Action<bool, string> check)
+	{
+		var dialogs = Views.Dialogs.All;
+		check(dialogs.Count > 0 && dialogs.Select(d => d.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count() == dialogs.Count,
+			"Dialog titles are unique");
+		check(dialogs.Select(d => d.Message).Distinct(StringComparer.OrdinalIgnoreCase).Count() == dialogs.Count,
+			"Dialog preview messages are unique");
+		foreach (var dialog in dialogs)
+		{
+			var window = dialog.Create();
+			var yes = window.FindControl<Button>("Affirmative")!;
+			var no = window.FindControl<Button>("Negative")!;
+			bool confirm = dialog.Kind == Views.DialogKind.Confirmation;
+			check(window.Title == dialog.Title && window.FindControl<SelectableTextBlock>("Message")!.Text == dialog.Message &&
+				yes.Content as string == (confirm ? "Yes" : "OK") && no.IsVisible == confirm &&
+				no.IsDefault == confirm && yes.IsDefault != confirm && (confirm ? no : yes).Classes.Contains("accent"),
+				$"Dialog preview matches its text and default action: {dialog.Title}");
+		}
+		var failure = Views.Dialogs.LoadHistoryFailed.Create(new InvalidOperationException("Test details"));
+		check(failure.FindControl<SelectableTextBlock>("Message")!.Text == "Test details", "Error dialogs preserve exception details");
+	}
+#endif
 
 	private static void CheckErrorDialogs(Action<bool, string> check)
 	{
@@ -63,6 +119,29 @@ internal static class UiThemeChecks
 			foreach (var line in broken) Console.WriteLine($"SPACING [{line}]");
 			check(broken.Length == 0, $"{window.GetType().Name} text has no doubled or leading spaces");
 		}
+	}
+
+	private static void CheckPrivacyControls(Action<bool, string> check)
+	{
+		var settings = new Views.SettingsWindow();
+		var buttons = Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(settings).OfType<Button>().ToList();
+		foreach (string label in new[] { "Copy session ID", "Reset session ID", "Clear local data" })
+			check(buttons.Any(button => button.Content as string == label && button.Focusable), $"{label} is keyboard accessible");
+		check(buttons.OfType<HyperlinkButton>().Any(button => button.NavigateUri?.AbsoluteUri == "https://nekosia.cat/documentation?page=privacy-policy#anime-images"),
+			"Privacy link opens the desktop app section");
+
+		var model = (ViewModels.SettingsViewModel)settings.DataContext!;
+		int updates = 0;
+		model.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(model.SessionDescription)) updates++;
+		};
+		string byId = model.SessionDescription;
+		model.SessionIndex = 2;
+		string byIp = model.SessionDescription;
+		model.SessionIndex = 0;
+		check(updates == 2 && new[] { byId, byIp, model.SessionDescription }.Distinct().Count() == 3, "Session descriptions follow the selected mode");
+		model.SessionIndex = 1;
 	}
 
 	private static void CheckAccessibility(Action<bool, string> check)

@@ -88,9 +88,27 @@ public sealed class SettingsViewModel : ObservableObject
 		get => _session;
 		set
 		{
-			if (Set(ref _session, value)) ConfigHelper.SetSetting("SessionType", Math.Clamp(value, 0, 2).ToString(CultureInfo.InvariantCulture));
+			if (value is < 0 or > 2 || value == _session) return;
+			try
+			{
+				ConfigHelper.SetSetting("SessionType", value.ToString(CultureInfo.InvariantCulture));
+				Set(ref _session, value);
+				Raise(nameof(SessionDescription));
+			}
+			catch (Exception ex)
+			{
+				SaveFailed?.Invoke(ex);
+				Raise();
+			}
 		}
 	}
+	public string SessionDescription => SessionIndex switch
+	{
+		1 => "The API uses a random ID saved on this device to reduce repeats per category. Reset the ID to start a new session.",
+		2 => "The API uses your IP address to reduce repeats per category. Devices on the same public IP share a session. The saved ID is not sent.",
+		_ => "The API does not keep a session history for these requests. Images may repeat. The saved ID is not sent."
+	};
+
 	public ImageCategory DefaultCategory
 	{
 		get => _defaultCategory;

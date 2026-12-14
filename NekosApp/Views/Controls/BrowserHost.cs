@@ -19,7 +19,8 @@ public enum BrowserData
 	None = 0,
 	History = 1,
 	Cache = 2,
-	Cookies = 4
+	Cookies = 4,
+	All = History | Cache | Cookies
 }
 
 public sealed record BrowserNavigationResult(bool IsSuccess, bool IsCanceled, string Status);
@@ -120,9 +121,16 @@ public sealed class BrowserHost : Decorator
 
 	public async Task<bool> ClearDataAsync(BrowserData data)
 	{
-		if (!IsReady || data == BrowserData.None) return true;
+		if (data == BrowserData.None) return true;
+		if (!IsReady) return false;
 		if (HasWebView2)
 		{
+			if (data == BrowserData.All)
+			{
+				await WebView2!.Profile.ClearBrowsingDataAsync();
+				return true;
+			}
+
 			CoreWebView2BrowsingDataKinds kinds = 0;
 			if (data.HasFlag(BrowserData.History)) kinds |= CoreWebView2BrowsingDataKinds.BrowsingHistory;
 			if (data.HasFlag(BrowserData.Cache)) kinds |= CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage;
@@ -131,8 +139,9 @@ public sealed class BrowserHost : Decorator
 			return true;
 		}
 
-		if (data.HasFlag(BrowserData.Cookies) && _view.TryGetCookieManager() is { } manager)
+		if (data.HasFlag(BrowserData.Cookies))
 		{
+			if (_view.TryGetCookieManager() is not { } manager) return false;
 			foreach (Cookie cookie in await manager.GetCookiesAsync())
 				manager.DeleteCookie(cookie);
 		}

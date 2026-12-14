@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using AnimeImages.Core;
 using Avalonia;
 using Avalonia.Controls;
@@ -24,7 +23,7 @@ public partial class ErrorWindow : Window
 	{
 		InitializeComponent();
 		_fatal = fatal;
-		if (OperatingSystem.IsWindows()) MessageBeep(0x10);
+		Opened += (_, _) => Dialogs.PlaySound(DialogKind.Error);
 		if (!fatal)
 		{
 			Title = "Error - Nekosia API";
@@ -104,8 +103,4 @@ public partial class ErrorWindow : Window
 	{
 		Close();
 	}
-
-	[LibraryImport("user32.dll")]
-	[return: MarshalAs(UnmanagedType.Bool)]
-	private static partial bool MessageBeep(uint type);
 }

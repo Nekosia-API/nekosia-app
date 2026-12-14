@@ -1,179 +1,223 @@
-<Window x:Class="AnimeImages.Views.DevToolsWindow" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Developer Tools - Nekosia API" Height="800" Width="1200" WindowStartupLocation="CenterScreen" Background="{DynamicResource BackgroundPrimary}" Icon="/Resources/Images/catgirl.ico" CanResize="False">
-	<Grid Margin="20">
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-		<Border Grid.Row="0" Background="{StaticResource AccentPrimary}" CornerRadius="8" Padding="20,16" Margin="0,0,0,16">
-			<Grid>
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="*" />
-				</Grid.ColumnDefinitions>
-				<Image Grid.Column="0" Source="/Resources/Images/catgirl.ico" Width="48" Height="48" Margin="0,0,16,0" RenderOptions.BitmapInterpolationMode="HighQuality" />
-				<StackPanel Grid.Column="1" VerticalAlignment="Center">
-					<TextBlock Classes="title" Text="Developer Tools" Foreground="White" />
-					<TextBlock Classes="caption" x:Name="txtAppVersion" Foreground="{StaticResource TextLight}" Margin="0,4,0,0" />
-				</StackPanel>
-			</Grid>
-		</Border>
-		<TabControl Grid.Row="1" Background="{DynamicResource BackgroundSecondary}" BorderBrush="{StaticResource BorderPrimary}" SelectionChanged="Tabs_Changed">
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AnimeImages.Views.DevToolsWindow" Title="Developer Tools - Nekosia API"
+        Width="960" Height="680" MinWidth="800" MinHeight="500" WindowStartupLocation="CenterOwner">
+	<Window.Styles>
+		<Style Selector="TextBlock.muted">
+			<Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+		</Style>
+		<Style Selector="Border.card">
+			<Setter Property="Background" Value="{DynamicResource BackgroundSecondary}" />
+			<Setter Property="Padding" Value="16,12" />
+		</Style>
+		<Style Selector="UniformGrid > Button">
+			<Setter Property="Margin" Value="4,0" />
+			<Setter Property="Padding" Value="6,7" />
+		</Style>
+	</Window.Styles>
+	<Grid RowDefinitions="Auto,*,Auto">
+		<Grid ColumnDefinitions="Auto,*,Auto" Margin="20,16,20,8" ColumnSpacing="12">
+			<Image Source="/Resources/Images/catgirl.ico" Width="32" Height="32" RenderOptions.BitmapInterpolationMode="HighQuality" />
+			<TextBlock Grid.Column="1" Classes="title" Text="Developer Tools" VerticalAlignment="Center" />
+			<TextBlock Grid.Column="2" Classes="muted" x:Name="txtAppVersion" VerticalAlignment="Center" />
+		</Grid>
+		<TabControl Grid.Row="1" Margin="4,0" SelectionChanged="Tabs_Changed">
 			<TabItem Header="Testing" x:Name="tabTesting">
-				<ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
-					<StackPanel>
-						<TextBlock Text="Error Simulation" Classes="section SectionHeader" />
-						<WrapPanel Margin="0,0,0,16">
-							<Button Content="Simple Error" Click="Error_Click" Classes="dev" Tag="simple" />
-							<Button Content="Nested Exception" Click="Error_Click" Classes="dev" Tag="nested" />
-							<Button Content="Database Error" Click="Error_Click" Classes="dev" Tag="database" />
-							<Button Content="Network Error" Click="Error_Click" Classes="dev" Tag="network" />
-							<Button Content="WebView2 Error" Click="Error_Click" Classes="dev" Tag="browser" />
-							<Button Content="UI Thread Crash" Click="Error_Click" Classes="dev danger" Tag="ui" />
-						</WrapPanel>
-						<TextBlock Text="Window Tests" Classes="section SectionHeader" />
-						<WrapPanel Margin="0,0,0,16">
-							<Button Content="Show WelcomeWindow" Click="Window_Click" Classes="dev" Tag="welcome" />
-							<Button Content="Show UpdatedWindow" Click="Window_Click" Classes="dev" Tag="updated" />
-							<Button Content="Show SplashScreen" Click="Window_Click" Classes="dev" Tag="splash" />
-							<Button Content="Show HistoryWindow" Click="Window_Click" Classes="dev" Tag="history" />
-							<Button Content="Show SettingsWindow" Click="Window_Click" Classes="dev" Tag="settings" />
-						</WrapPanel>
-						<TextBlock Text="System Notifications" Classes="section SectionHeader" />
-						<WrapPanel Margin="0,0,0,16">
-							<Button Content="Simple Toast" Click="Toast_Click" Classes="dev" Tag="simple" />
-							<Button Content="With Image" Click="Toast_Click" Classes="dev" Tag="image" />
-							<Button Content="Generated Image" Click="Toast_Click" Classes="dev" Tag="generated" />
-							<Button Content="From API" Click="Toast_Click" Classes="dev" Tag="api" />
-							<Button Content="Relax Notification" Click="Toast_Click" Classes="dev accent" Tag="relax" />
-						</WrapPanel>
-						<TextBlock Text="App Notifications" Classes="section SectionHeader" />
-						<WrapPanel Margin="0,0,0,16">
-							<Button Content="Info" Click="Notification_Click" Classes="dev" Tag="Info" />
-							<Button Content="Success" Click="Notification_Click" Classes="dev" Tag="Success" />
-							<Button Content="Warning" Click="Notification_Click" Classes="dev" Tag="Warning" />
-							<Button Content="Error" Click="Notification_Click" Classes="dev" Tag="Error" />
-						</WrapPanel>
+				<ScrollViewer Classes="page" Margin="16,12,0,16">
+					<StackPanel Spacing="8">
+						<Border Classes="card">
+							<Grid ColumnDefinitions="196,*" ColumnSpacing="12">
+								<StackPanel VerticalAlignment="Center" Spacing="2">
+									<TextBlock Classes="section" Text="Dialogs" />
+									<TextBlock Classes="muted" Text="Previews only. No changes." />
+								</StackPanel>
+								<UniformGrid Grid.Column="1" Rows="1" Columns="3" VerticalAlignment="Center" Margin="-4,0">
+									<Button Content="Confirmation" Tag="confirmation" Click="Dialog_Click" />
+									<Button Content="Information" Tag="information" Click="Dialog_Click" />
+									<Button Content="Error" Tag="error" Click="Dialog_Click" />
+								</UniformGrid>
+							</Grid>
+						</Border>
+						<Border Classes="card">
+							<Grid ColumnDefinitions="196,*" ColumnSpacing="12">
+								<StackPanel VerticalAlignment="Center" Spacing="2">
+									<TextBlock Classes="section" Text="Windows" />
+									<TextBlock Classes="muted" Text="Open an app window." />
+								</StackPanel>
+								<UniformGrid Grid.Column="1" Rows="1" Columns="5" VerticalAlignment="Center" Margin="-4,0">
+									<Button Content="Welcome" Tag="welcome" Click="Window_Click" />
+									<Button Content="Update" Tag="updated" Click="Window_Click" />
+									<Button Content="Splash" Tag="splash" Click="Window_Click" />
+									<Button Content="History" Tag="history" Click="Window_Click" />
+									<Button Content="Settings" Tag="settings" Click="Window_Click" />
+								</UniformGrid>
+							</Grid>
+						</Border>
+						<Border Classes="card">
+							<Grid ColumnDefinitions="196,*" ColumnSpacing="12">
+								<StackPanel VerticalAlignment="Center" Spacing="2">
+									<TextBlock Classes="section" Text="App notifications" />
+									<TextBlock Classes="muted" Text="Show a pop-up in the app." />
+								</StackPanel>
+								<UniformGrid Grid.Column="1" Rows="1" Columns="4" VerticalAlignment="Center" Margin="-4,0">
+									<Button Content="Info" Tag="Info" Click="Notification_Click" />
+									<Button Content="Success" Tag="Success" Click="Notification_Click" />
+									<Button Content="Warning" Tag="Warning" Click="Notification_Click" />
+									<Button Content="Error" Tag="Error" Click="Notification_Click" />
+								</UniformGrid>
+							</Grid>
+						</Border>
+						<Border Classes="card">
+							<Grid ColumnDefinitions="196,*" ColumnSpacing="12">
+								<StackPanel VerticalAlignment="Center" Spacing="2">
+									<TextBlock Classes="section" Text="Windows notifications" />
+									<TextBlock Classes="muted" Text="Send a system notification." />
+								</StackPanel>
+								<UniformGrid Grid.Column="1" Rows="1" Columns="4" VerticalAlignment="Center" Margin="-4,0">
+									<Button Content="Text" Tag="simple" Click="Toast_Click" />
+									<Button Content="With image" Tag="image" Click="Toast_Click" />
+									<Button Content="Generated image" Tag="generated" Click="Toast_Click" />
+									<Button Content="API reminder" Tag="relax" Click="Toast_Click" />
+								</UniformGrid>
+							</Grid>
+						</Border>
+						<Border Classes="card">
+							<Grid ColumnDefinitions="196,*" ColumnSpacing="12">
+								<StackPanel VerticalAlignment="Center" Spacing="2">
+									<TextBlock Classes="section" Text="Error dialogs" />
+									<TextBlock Classes="muted" Text="Simulate a nonfatal error." />
+								</StackPanel>
+								<UniformGrid Grid.Column="1" Rows="1" Columns="5" VerticalAlignment="Center" Margin="-4,0">
+									<Button Content="Simple" Tag="simple" Click="Error_Click" />
+									<Button Content="Nested" Tag="nested" Click="Error_Click" />
+									<Button Content="Database" Tag="database" Click="Error_Click" />
+									<Button Content="Network" Tag="network" Click="Error_Click" />
+									<Button Content="WebView2" Tag="browser" Click="Error_Click" />
+								</UniformGrid>
+							</Grid>
+						</Border>
+						<Border Classes="card" Margin="0,8,0,0">
+							<Grid ColumnDefinitions="*,Auto">
+								<StackPanel Spacing="2">
+									<TextBlock Classes="section" Text="UI thread crash" />
+									<TextBlock Classes="muted" Text="This test can close the app. Save your work first." TextWrapping="Wrap" />
+								</StackPanel>
+								<Button Grid.Column="1" Classes="danger" Content="Simulate crash..." Tag="ui" Click="Error_Click" VerticalAlignment="Center" />
+							</Grid>
+						</Border>
 					</StackPanel>
 				</ScrollViewer>
 			</TabItem>
 			<TabItem Header="Database" x:Name="tabDatabase">
-				<ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
-					<StackPanel>
-						<TextBlock Text="Database Management" Classes="section SectionHeader" />
-						<Border Classes="ContentBorder">
-							<Grid>
-								<Grid.ColumnDefinitions>
-									<ColumnDefinition Width="*" />
-									<ColumnDefinition Width="*" />
-								</Grid.ColumnDefinitions>
-								<StackPanel Grid.Column="0">
-									<TextBlock Text="Browser History DB" Classes="caption InfoLabel" />
-									<TextBlock x:Name="txtHistoryDbSize" Classes="InfoValue" />
-									<TextBlock Text="Total URLs" Classes="caption InfoLabel" />
-									<TextBlock x:Name="txtTotalUrls" Classes="InfoValue" />
-									<TextBlock Text="Total Visits" Classes="caption InfoLabel" />
-									<TextBlock x:Name="txtTotalVisits" Classes="InfoValue" />
+				<ScrollViewer Classes="page" Margin="16,12,0,16">
+					<StackPanel Spacing="12">
+						<Grid ColumnDefinitions="*,Auto">
+							<TextBlock Classes="section" Text="Local databases" VerticalAlignment="Center" />
+							<Button Grid.Column="1" Content="Refresh" Click="Stats_Click" />
+						</Grid>
+						<Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+							<Border Classes="card" Grid.Column="0">
+								<StackPanel Spacing="12">
+									<TextBlock Classes="section" Text="Browsing history" />
+									<Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+										<TextBlock Grid.Row="0" Classes="muted" Text="Unique URLs" />
+										<SelectableTextBlock Grid.Row="0" Grid.Column="1" x:Name="txtTotalUrls" HorizontalAlignment="Right" />
+										<TextBlock Grid.Row="1" Classes="muted" Text="Visits" />
+										<SelectableTextBlock Grid.Row="1" Grid.Column="1" x:Name="txtTotalVisits" HorizontalAlignment="Right" />
+										<TextBlock Grid.Row="2" Classes="muted" Text="Favicons" />
+										<SelectableTextBlock Grid.Row="2" Grid.Column="1" x:Name="txtTotalFavicons" HorizontalAlignment="Right" />
+										<TextBlock Grid.Row="3" Classes="muted" Text="Database size" />
+										<SelectableTextBlock Grid.Row="3" Grid.Column="1" x:Name="txtHistoryDbSize" HorizontalAlignment="Right" />
+									</Grid>
 								</StackPanel>
-								<StackPanel Grid.Column="1">
-									<TextBlock Text="Image IDs DB" Classes="caption InfoLabel" />
-									<TextBlock x:Name="txtImageDbSize" Classes="InfoValue" />
-									<TextBlock Text="Total Images" Classes="caption InfoLabel" />
-									<TextBlock x:Name="txtTotalImages" Classes="InfoValue" />
-									<TextBlock Text="Cached Favicons" Classes="caption InfoLabel" />
-									<TextBlock x:Name="txtTotalFavicons" Classes="InfoValue" />
+							</Border>
+							<Border Classes="card" Grid.Column="1">
+								<StackPanel Spacing="12">
+									<TextBlock Classes="section" Text="Collection" />
+									<Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+										<TextBlock Grid.Row="0" Classes="muted" Text="Images" />
+										<SelectableTextBlock Grid.Row="0" Grid.Column="1" x:Name="txtTotalImages" HorizontalAlignment="Right" />
+										<TextBlock Grid.Row="1" Classes="muted" Text="Database size" />
+										<SelectableTextBlock Grid.Row="1" Grid.Column="1" x:Name="txtImageDbSize" HorizontalAlignment="Right" />
+									</Grid>
 								</StackPanel>
+							</Border>
+						</Grid>
+						<Border Classes="card">
+							<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+								<TextBlock Classes="section" Text="Browsing history" VerticalAlignment="Center" />
+								<Button Grid.Column="1" Content="Export history as JSON..." Click="Export_Click" />
+								<Button Grid.Column="2" Classes="danger" Content="Clear history and favicons..." Click="Clear_Click" />
 							</Grid>
 						</Border>
-						<TextBlock Text="Actions" Classes="section SectionHeader" />
-						<WrapPanel>
-							<Button Content="Refresh Stats" Click="Stats_Click" Classes="dev" />
-							<Button Content="Export History (JSON)" Click="Export_Click" Classes="dev" />
-							<Button Content="Clear All Data" Click="Clear_Click" Classes="dev danger" />
-						</WrapPanel>
 					</StackPanel>
 				</ScrollViewer>
 			</TabItem>
 			<TabItem Header="Logs" x:Name="tabLogs">
-				<Grid>
-					<Grid.RowDefinitions>
-						<RowDefinition Height="Auto" />
-						<RowDefinition Height="*" />
-					</Grid.RowDefinitions>
-					<Border Grid.Row="0" Background="{DynamicResource BackgroundTertiary}" Padding="12,12,12,4" BorderBrush="{StaticResource BorderPrimary}" BorderThickness="0,0,0,1">
-						<Grid>
-							<StackPanel Orientation="Horizontal">
-								<Button Content="Refresh Logs" Click="Logs_Click" Classes="dev" />
-								<Button Content="Open Log Folder" Click="Folder_Click" Classes="dev" />
-								<ComboBox x:Name="Level" Width="120" Margin="0,0,0,8" SelectedIndex="0" SelectionChanged="Level_Changed">
-									<ComboBoxItem Content="All Levels" />
-									<ComboBoxItem Content="Info" />
-									<ComboBoxItem Content="Warning" />
-									<ComboBoxItem Content="Error" />
-									<ComboBoxItem Content="Fatal" />
-								</ComboBox>
-							</StackPanel>
-							<TextBlock x:Name="LogInfo" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,6,8,0" />
-						</Grid>
-					</Border>
-					<Border Grid.Row="1" Background="{DynamicResource BackgroundPrimary}" BorderBrush="{StaticResource BorderPrimary}" BorderThickness="1" Margin="0">
-						<ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto">
-							<TextBlock x:Name="Logs" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" Padding="12" TextWrapping="Wrap" />
+				<Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" Margin="16,12,16,16">
+					<Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+						<ComboBox x:Name="Level" AutomationProperties.Name="Log level" Width="160" SelectedIndex="0" SelectionChanged="Level_Changed">
+							<ComboBoxItem Content="All levels" />
+							<ComboBoxItem Content="Debug" Tag="DEBUG" />
+							<ComboBoxItem Content="Info" Tag="INFO" />
+							<ComboBoxItem Content="Warning" Tag="WARN" />
+							<ComboBoxItem Content="Error" Tag="ERROR" />
+							<ComboBoxItem Content="Fatal" Tag="FATAL" />
+						</ComboBox>
+						<Button Grid.Column="2" Content="Refresh" Click="Logs_Click" />
+						<Button Grid.Column="3" Content="Open log folder" Click="Folder_Click" />
+					</Grid>
+					<Border Grid.Row="1" Classes="card" Padding="12,12,0,12">
+						<ScrollViewer Classes="page" x:Name="LogScroll">
+							<SelectableTextBlock x:Name="Logs" FontFamily="Consolas" TextWrapping="Wrap" />
 						</ScrollViewer>
 					</Border>
+					<TextBlock Grid.Row="2" Classes="muted" x:Name="LogInfo" TextTrimming="CharacterEllipsis" />
 				</Grid>
 			</TabItem>
 			<TabItem Header="System Info" x:Name="tabSystemInfo">
-				<ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
-					<StackPanel>
-						<TextBlock Text="Application Information" Classes="section SectionHeader" />
-						<Grid Margin="0,0,0,16">
-							<Grid.ColumnDefinitions>
-								<ColumnDefinition Width="200" />
-								<ColumnDefinition Width="*" />
-							</Grid.ColumnDefinitions>
-							<Grid.RowDefinitions>
-								<RowDefinition Height="Auto" />
-								<RowDefinition Height="Auto" />
-								<RowDefinition Height="Auto" />
-								<RowDefinition Height="Auto" />
-								<RowDefinition Height="Auto" />
-								<RowDefinition Height="Auto" />
-								<RowDefinition Height="Auto" />
-								<RowDefinition Height="Auto" />
-								<RowDefinition Height="Auto" />
-								<RowDefinition Height="Auto" />
-							</Grid.RowDefinitions>
-							<TextBlock Grid.Row="0" Grid.Column="0" Text="Application Name:" Classes="caption InfoLabel" />
-							<TextBlock Grid.Row="0" Grid.Column="1" x:Name="txtAppName" Classes="InfoValue" />
-							<TextBlock Grid.Row="1" Grid.Column="0" Text="Version:" Classes="caption InfoLabel" />
-							<TextBlock Grid.Row="1" Grid.Column="1" x:Name="txtVersion" Classes="InfoValue" />
-							<TextBlock Grid.Row="2" Grid.Column="0" Text=".NET Runtime:" Classes="caption InfoLabel" />
-							<TextBlock Grid.Row="2" Grid.Column="1" x:Name="txtDotNetVersion" Classes="InfoValue" />
-							<TextBlock Grid.Row="3" Grid.Column="0" Text="Operating System:" Classes="caption InfoLabel" />
-							<TextBlock Grid.Row="3" Grid.Column="1" x:Name="txtOS" Classes="InfoValue" />
-							<TextBlock Grid.Row="4" Grid.Column="0" Text="Architecture:" Classes="caption InfoLabel" />
-							<TextBlock Grid.Row="4" Grid.Column="1" x:Name="txtArchitecture" Classes="InfoValue" />
-							<TextBlock Grid.Row="5" Grid.Column="0" Text="Working Directory:" Classes="caption InfoLabel" />
-							<TextBlock Grid.Row="5" Grid.Column="1" x:Name="txtWorkingDir" TextWrapping="Wrap" Classes="InfoValue" />
-							<TextBlock Grid.Row="6" Grid.Column="0" Text="AppData Directory:" Classes="caption InfoLabel" />
-							<TextBlock Grid.Row="6" Grid.Column="1" x:Name="txtAppDataDir" TextWrapping="Wrap" Classes="InfoValue" />
-							<TextBlock Grid.Row="7" Grid.Column="0" Text="Memory Usage:" Classes="caption InfoLabel" />
-							<TextBlock Grid.Row="7" Grid.Column="1" x:Name="txtMemoryUsage" Classes="InfoValue" />
-							<TextBlock Grid.Row="8" Grid.Column="0" Text="Application Uptime:" Classes="caption InfoLabel" />
-							<TextBlock Grid.Row="8" Grid.Column="1" x:Name="txtUptime" Classes="InfoValue" />
-							<TextBlock Grid.Row="9" Grid.Column="0" Text="Session ID:" Classes="caption InfoLabel" />
-							<TextBlock Grid.Row="9" Grid.Column="1" x:Name="txtSessionId" TextWrapping="Wrap" Classes="InfoValue" />
-						</Grid>
-						<Button Content="Copy System Info" Click="Copy_Click" HorizontalAlignment="Left" Classes="dev" />
+				<ScrollViewer Classes="page" Margin="16,12,0,16">
+					<StackPanel Spacing="12">
+						<Border Classes="card">
+							<StackPanel Spacing="12">
+								<TextBlock Classes="section" Text="Environment" />
+								<Grid ColumnDefinitions="156,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+									<TextBlock Grid.Row="0" Classes="muted" Text="Application" />
+									<SelectableTextBlock Grid.Row="0" Grid.Column="1" x:Name="txtAppName" TextWrapping="Wrap" />
+									<TextBlock Grid.Row="1" Classes="muted" Text="Version" />
+									<SelectableTextBlock Grid.Row="1" Grid.Column="1" x:Name="txtVersion" TextWrapping="Wrap" />
+									<TextBlock Grid.Row="2" Classes="muted" Text=".NET runtime" />
+									<SelectableTextBlock Grid.Row="2" Grid.Column="1" x:Name="txtDotNetVersion" TextWrapping="Wrap" />
+									<TextBlock Grid.Row="3" Classes="muted" Text="Operating system" />
+									<SelectableTextBlock Grid.Row="3" Grid.Column="1" x:Name="txtOS" TextWrapping="Wrap" />
+									<TextBlock Grid.Row="4" Classes="muted" Text="Architecture" />
+									<SelectableTextBlock Grid.Row="4" Grid.Column="1" x:Name="txtArchitecture" TextWrapping="Wrap" />
+								</Grid>
+							</StackPanel>
+						</Border>
+						<Border Classes="card">
+							<StackPanel Spacing="12">
+								<TextBlock Classes="section" Text="Paths and session" />
+								<Grid ColumnDefinitions="156,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+									<TextBlock Grid.Row="0" Classes="muted" Text="Application folder" />
+									<SelectableTextBlock Grid.Row="0" Grid.Column="1" x:Name="txtWorkingDir" TextWrapping="Wrap" />
+									<TextBlock Grid.Row="1" Classes="muted" Text="Data folder" />
+									<SelectableTextBlock Grid.Row="1" Grid.Column="1" x:Name="txtAppDataDir" TextWrapping="Wrap" />
+									<TextBlock Grid.Row="2" Classes="muted" Text="Session ID" />
+									<SelectableTextBlock Grid.Row="2" Grid.Column="1" x:Name="txtSessionId" TextWrapping="Wrap" />
+								</Grid>
+							</StackPanel>
+						</Border>
+						<Button Content="Copy system info" HorizontalAlignment="Right" Click="Copy_Click" />
 					</StackPanel>
 				</ScrollViewer>
 			</TabItem>
 		</TabControl>
-		<Border Grid.Row="2" Background="{DynamicResource BackgroundSecondary}" BorderBrush="{StaticResource BorderPrimary}" BorderThickness="0,1,0,0" Padding="16,12" Margin="0,16,0,0">
-			<Grid>
-				<TextBlock Text="Warning: These tools are for development and testing only. Use with caution." Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" />
-				<Button Content="Close" Padding="20,8" HorizontalAlignment="Right" Click="Close_Click" Classes="compact" />
+		<Border Grid.Row="2" Padding="20,10" Background="{DynamicResource BackgroundSecondary}" BorderBrush="{DynamicResource BorderPrimary}" BorderThickness="0,1,0,0">
+			<Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="20">
+				<TextBlock Classes="muted" x:Name="txtMemoryUsage" VerticalAlignment="Center" />
+				<TextBlock Grid.Column="1" Classes="muted" x:Name="txtUptime" VerticalAlignment="Center" />
+				<Button Grid.Column="3" Content="Close" MinWidth="96" Click="Close_Click" />
 			</Grid>
 		</Border>
 	</Grid>

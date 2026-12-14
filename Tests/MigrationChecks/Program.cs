@@ -22,7 +22,21 @@ private static bool HasMatchingScriptHash(string html)
 }
 
 [STAThread]
-private static async Task Main()
+private static async Task<int> Main()
+{
+	try
+	{
+		await RunAsync();
+		return 0;
+	}
+	catch (Exception ex)
+	{
+		Console.Error.WriteLine(ex);
+		return 1;
+	}
+}
+
+private static async Task RunAsync()
 {
 var passed = 0;
 void Check(bool condition, string name)
@@ -37,7 +51,6 @@ var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Nekosia.MigrationC
 var directory = Path.Combine(root, Guid.NewGuid().ToString("N"));
 TestProgram.UseEnvironment(directory, new HttpClient(handler));
 TestProgram.Logger = LogManager.CreateNullLogger();
-SessionHelper.SessionId = "regression-session";
 
 try
 {
@@ -45,11 +58,18 @@ try
 	try { UiThemeChecks.Run(Check); }
 	finally { SynchronizationContext.SetSynchronizationContext(synchronizationContext); }
 	Directory.CreateDirectory(TestProgram.AppData);
+	var sessionFile = Path.Combine(directory, "session-id");
+	await File.WriteAllTextAsync(sessionFile, "regression-session");
+	SessionHelper.Initialize();
 	ImageIdsRepository.Initialize();
 	var response = await NekosiaService.FetchAsync("catgirl", CancellationToken.None);
 	Check(handler.LastRequest!.AbsolutePath == "/api/v1/images/catgirl", "Explicit image category");
 	Check(handler.LastRequest!.Query.Contains("session=id&id=regression-session"), "Persistent session query");
+	SessionHelper.Reset();
+	var newId = SessionHelper.SessionId;
+	Check(Guid.TryParse(newId, out _) && await File.ReadAllTextAsync(sessionFile) == newId, "Reset persists a new session ID");
 	await NekosiaService.FetchAsync("", CancellationToken.None);
+	Check(handler.LastRequest!.Query == $"?session=id&id={newId}", "Reset takes effect on the next request");
 	Check(handler.LastRequest!.AbsolutePath == "/api/v1/images/random", "Random startup category");
 	ConfigHelper.SetSetting("SessionType", "2");
 	await NekosiaService.FetchAsync("catgirl", CancellationToken.None);
@@ -159,6 +179,17 @@ try
 	var entry = layout.Render(LogEventInfo.Create(LogLevel.Error, "checks", new InvalidOperationException("inner detail"), null, "Operation context"));
 	Check(entry.Contains("Operation context") && entry.Contains("inner detail"), "Log entries keep both the message and the exception");
 	RepositoryChecks.Run(Check);
+	var visit = BrowserHistoryRepository.AddVisit("https://example.com", "Test");
+	BrowserHistoryRepository.SaveFavicon(visit, "https://example.com/favicon.ico", [1, 2]);
+	Directory.CreateDirectory(NekosiaService.GradientDirectory);
+	await File.WriteAllTextAsync(path, "preview");
+	var download = Path.Combine(directory, "saved.jpg");
+	await File.WriteAllTextAsync(download, "saved");
+	NekosiaService.ClearLocalData();
+	Check(ImageIdsRepository.GetImageCount() == 0 && BrowserHistoryRepository.GetHistoryStats() == (0, 0, 0), "Clear local data removes the collection, visits, and favicons");
+	Check(!File.Exists(path) && !File.Exists(new Uri(collectionUrl!).LocalPath), "Clear local data removes generated previews");
+	Check(SessionHelper.SessionId != newId && SessionHelper.SessionId == await File.ReadAllTextAsync(sessionFile), "Clear local data replaces the saved session ID");
+	Check(File.Exists(download) && ConfigHelper.GetSetting("SessionType") == "0", "Clear local data keeps downloads and the selected mode");
 	CertificateChecks.Run(Check);
 
 	handler.WaitForCancellation = true;

@@ -24,37 +24,36 @@ public partial class DevToolsWindow : Window
 {
 	private static readonly JsonSerializerOptions ExportOptions = new() { WriteIndented = true };
 	private readonly bool _initialized;
-	private readonly DateTime _start = DateTime.Now;
-	private readonly string _systemInfo = "";
 	private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
 
 	public DevToolsWindow()
 	{
 		InitializeComponent();
 		_initialized = true;
-		txtAppVersion.Text = $"Version {Program.AppVersion} · Developer Mode";
+		txtAppVersion.Text = $"Version {Program.AppVersion}";
 		txtAppName.Text = Program.AppName;
 		txtVersion.Text = Program.AppVersion;
 		txtDotNetVersion.Text = Environment.Version.ToString();
 		txtOS.Text = Environment.OSVersion.ToString();
-		txtArchitecture.Text = Environment.Is64BitProcess ? "64-bit" : "32-bit";
+		txtArchitecture.Text = RuntimeInformation.ProcessArchitecture.ToString();
 		txtWorkingDir.Text = AppContext.BaseDirectory;
 		txtAppDataDir.Text = Program.AppData;
-		txtSessionId.Text = SessionHelper.SessionId ?? "Not initialized";
-		_systemInfo = $"{Program.AppName} {Program.AppVersion}\n.NET {Environment.Version}\n{Environment.OSVersion}\n{RuntimeInformation.ProcessArchitecture}\nApp: {AppContext.BaseDirectory}\nData: {Program.AppData}\nSession: {SessionHelper.SessionId}";
-		_timer.Tick += (_, _) =>
+		_timer.Tick += (_, _) => UpdateStatus();
+		Opened += (_, _) =>
 		{
-			using var process = Process.GetCurrentProcess();
-			txtMemoryUsage.Text = $"{process.WorkingSet64 / 1048576.0:F2} MB";
-			txtUptime.Text = $"{DateTime.Now - _start:hh\\:mm\\:ss}";
+			UpdateStatus();
+			_timer.Start();
 		};
-		_timer.Start();
 		Closed += (_, _) => _timer.Stop();
-		Opened += async (_, _) =>
-		{
-			await RefreshStatsAsync();
-			await LoadLogsAsync();
-		};
+	}
+
+	private void UpdateStatus()
+	{
+		using var process = Process.GetCurrentProcess();
+		txtMemoryUsage.Text = $"Memory  {process.WorkingSet64 / 1048576.0:F1} MB";
+		TimeSpan uptime = DateTime.UtcNow - process.StartTime.ToUniversalTime();
+		txtUptime.Text = $"Uptime  {(int)uptime.TotalHours:00}:{uptime.Minutes:00}:{uptime.Seconds:00}";
+		txtSessionId.Text = SessionHelper.SessionId ?? "Not initialized";
 	}
 
 	private async void Error_Click(object? sender, RoutedEventArgs e)
@@ -62,7 +61,7 @@ public partial class DevToolsWindow : Window
 		string? tag = (sender as Button)?.Tag as string;
 		if (tag == "ui")
 		{
-			if (await Dialogs.ConfirmAsync(this, "Simulate a UI exception?", "This tests the global exception handler."))
+			if (await Dialogs.SimulateException.ShowAsync(this))
 				Dispatcher.UIThread.Post(() => throw new InvalidOperationException("Simulated UI exception."));
 			return;
 		}
@@ -75,7 +74,7 @@ public partial class DevToolsWindow : Window
 			"browser" => new Win32Exception("Simulated WebView2 error."),
 			_ => new InvalidOperationException("Simulated application error.")
 		};
-		ErrorWindow.ShowError("Developer test exception", exception);
+		ErrorWindow.ShowError("Developer test exception", exception, fatal: false);
 	}
 
 	private async void Window_Click(object? sender, RoutedEventArgs e)
@@ -102,8 +101,20 @@ public partial class DevToolsWindow : Window
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.MessageAsync(this, "Preview failed", ex.Message);
+			await Dialogs.PreviewFailed.ShowAsync(this, ex);
 		}
+	}
+
+	private async void Dialog_Click(object? sender, RoutedEventArgs e)
+	{
+		DialogSpec dialog = (sender as Button)?.Tag switch
+		{
+			"confirmation" => Dialogs.ResetSession,
+			"information" => Dialogs.EmptyCollection,
+			"error" => Dialogs.ImageFailed,
+			_ => throw new InvalidOperationException("Unknown dialog preview.")
+		};
+		await dialog.ShowAsync(this);
 	}
 
 	private async void Toast_Click(object? sender, RoutedEventArgs e)
@@ -111,7 +122,7 @@ public partial class DevToolsWindow : Window
 		try
 		{
 			string? tag = (sender as Button)?.Tag as string;
-			if (tag is "api" or "relax")
+			if (tag == "relax")
 			{
 				await NotificationHelper.ShowNotification();
 				return;
@@ -140,7 +151,7 @@ public partial class DevToolsWindow : Window
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.MessageAsync(this, "Notification test failed", ex.Message);
+			await Dialogs.NotificationFailed.ShowAsync(this, ex);
 		}
 	}
 
@@ -172,7 +183,7 @@ public partial class DevToolsWindow : Window
 		catch (Exception ex)
 		{
 			Program.Logger.Error(ex, "Database statistics failed");
-			await Dialogs.MessageAsync(this, "Error", ex.Message);
+			await Dialogs.StatisticsFailed.ShowAsync(this, ex);
 		}
 	}
 
@@ -195,13 +206,13 @@ public partial class DevToolsWindow : Window
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.MessageAsync(this, "Export failed", ex.Message);
+			await Dialogs.ExportFailed.ShowAsync(this, ex);
 		}
 	}
 
 	private async void Clear_Click(object? sender, RoutedEventArgs e)
 	{
-		if (!await Dialogs.ConfirmAsync(this, "Clear history and favicons?", "This permanently removes browsing history and cached favicon data.")) return;
+		if (!await Dialogs.ClearHistoryAndFavicons.ShowAsync(this)) return;
 		try
 		{
 			await Task.Run(() =>
@@ -213,13 +224,14 @@ public partial class DevToolsWindow : Window
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.MessageAsync(this, "Clear failed", ex.Message);
+			await Dialogs.DatabaseClearFailed.ShowAsync(this, ex);
 		}
 	}
 
 	private async Task LoadLogsAsync()
 	{
 		if (!_initialized) return;
+		LogInfo.Text = "";
 		try
 		{
 			string folder = Path.Combine(Program.AppData, "logs");
@@ -233,10 +245,9 @@ public partial class DevToolsWindow : Window
 			using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 			using var reader = new StreamReader(stream);
 			string content = await reader.ReadToEndAsync();
-			string? level = Level.SelectedIndex > 0 ? ((ComboBoxItem)Level.SelectedItem!).Content?.ToString()?.ToUpperInvariant() : null;
-			if (level == "WARNING") level = "WARN";
-			string[] lines = content.Split('\n').Where(l => level == null || l.Contains($" {level} |", StringComparison.OrdinalIgnoreCase)).TakeLast(5000).ToArray();
-			Logs.Text = string.Join('\n', lines);
+			string? level = (Level.SelectedItem as ComboBoxItem)?.Tag as string;
+			string[] lines = content.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(l => level == null || l.Contains($" {level} |", StringComparison.OrdinalIgnoreCase)).TakeLast(5000).ToArray();
+			Logs.Text = lines.Length == 0 ? "No matching log entries." : string.Join('\n', lines);
 			LogInfo.Text = $"{lines.Length:N0} lines · {Path.GetFileName(path)}";
 			LogScroll.ScrollToEnd();
 		}
@@ -259,7 +270,10 @@ public partial class DevToolsWindow : Window
 
 	private async void Tabs_Changed(object? sender, SelectionChangedEventArgs e)
 	{
-		if (_initialized) await LoadLogsAsync();
+		if (!_initialized || e.Source != sender) return;
+		if (tabLogs.IsSelected) await LoadLogsAsync();
+		else if (tabDatabase.IsSelected) await RefreshStatsAsync();
+		else if (tabSystemInfo.IsSelected) UpdateStatus();
 	}
 
 	private void Close_Click(object? sender, RoutedEventArgs e)
@@ -277,7 +291,7 @@ public partial class DevToolsWindow : Window
 		}
 		catch (Exception ex)
 		{
-			await Dialogs.MessageAsync(this, "Unable to open folder", ex.Message);
+			await Dialogs.LogFolderFailed.ShowAsync(this, ex);
 		}
 	}
 
@@ -285,7 +299,9 @@ public partial class DevToolsWindow : Window
 	{
 		try
 		{
-			if (Clipboard is { } clipboard) await clipboard.SetTextAsync(_systemInfo);
+			if (Clipboard is not { } clipboard) return;
+			UpdateStatus();
+			await clipboard.SetTextAsync($"{txtAppName.Text} {txtVersion.Text}\n.NET {txtDotNetVersion.Text}\n{txtOS.Text}\n{txtArchitecture.Text}\nApp: {txtWorkingDir.Text}\nData: {txtAppDataDir.Text}\nSession: {txtSessionId.Text}");
 		}
 		catch (Exception ex)
 		{

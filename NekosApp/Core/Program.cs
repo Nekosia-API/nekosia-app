@@ -28,9 +28,12 @@ internal static class Program
 	// Services
 	internal static HttpClient NekoHttpClient { get; private set; } = CreateHttpClient();
 
+	internal static bool UseFileSession { get; private set; }
+
 	internal static void UseEnvironment(string appData, HttpClient client)
 	{
 		AppData = appData;
+		UseFileSession = true;
 		NekoHttpClient = client;
 	}
 

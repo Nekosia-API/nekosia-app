@@ -9,29 +9,32 @@ internal static class SessionHelper
 	private const string SessionIdValueName = "SessionId";
 	private static string SessionFile => Path.Combine(Program.AppData, "session-id");
 
-	internal static string? SessionId { get; set; }
+	internal static string? SessionId { get; private set; }
 
 	internal static void Initialize()
 	{
-		SessionId ??= Read() ?? GenerateNewSessionId();
+		SessionId ??= Read();
+		if (string.IsNullOrWhiteSpace(SessionId)) Reset();
 	}
 
-	private static string GenerateNewSessionId()
+	internal static void Reset()
 	{
-		SessionId = Guid.NewGuid().ToString();
-		if (OperatingSystem.IsWindows()) Registry.SetValue(SessionKeyPath, SessionIdValueName, SessionId);
+		string id = Guid.NewGuid().ToString();
+		if (OperatingSystem.IsWindows() && !Program.UseFileSession) Registry.SetValue(SessionKeyPath, SessionIdValueName, id);
 		else
 		{
 			Directory.CreateDirectory(Program.AppData);
-			File.WriteAllText(SessionFile, SessionId);
+			string temporary = SessionFile + ".tmp";
+			File.WriteAllText(temporary, id);
+			File.Move(temporary, SessionFile, true);
 		}
 
-		return SessionId;
+		SessionId = id;
 	}
 
 	private static string? Read()
 	{
-		if (OperatingSystem.IsWindows()) return Registry.GetValue(SessionKeyPath, SessionIdValueName, null) as string;
+		if (OperatingSystem.IsWindows() && !Program.UseFileSession) return Registry.GetValue(SessionKeyPath, SessionIdValueName, null) as string;
 		return File.Exists(SessionFile) && File.ReadAllText(SessionFile).Trim() is { Length: > 0 } id ? id : null;
 	}
 }
