@@ -74,7 +74,7 @@ public partial class DevToolsWindow : Window
 			"browser" => new Win32Exception("Simulated WebView2 error."),
 			_ => new InvalidOperationException("Simulated application error.")
 		};
-		ErrorWindow.ShowError("Developer test exception", exception, fatal: false);
+		ErrorWindow.ShowError("Developer test exception", exception, false);
 	}
 
 	private async void Window_Click(object? sender, RoutedEventArgs e)

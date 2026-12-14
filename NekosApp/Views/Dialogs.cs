@@ -25,32 +25,8 @@ internal sealed record DialogSpec(DialogKind Kind, string Title, string Message)
 
 internal static partial class Dialogs
 {
-	internal static void PlaySound(DialogKind kind)
-	{
-		if (OperatingSystem.IsWindows())
-			MessageBeep(kind switch
-			{
-				DialogKind.Confirmation => 0x30,
-				DialogKind.Information => 0x40,
-				DialogKind.Error => 0x10,
-				_ => 0
-			});
-		else if (OperatingSystem.IsMacOS())
-			NSBeep();
-	}
 
-	[LibraryImport("user32.dll")]
-	[return: MarshalAs(UnmanagedType.Bool)]
-	private static partial bool MessageBeep(uint type);
-
-	[LibraryImport("/System/Library/Frameworks/AppKit.framework/AppKit")]
-	private static partial void NSBeep();
-
-#if DEBUG
 	private static readonly List<DialogSpec> Entries = [];
-	internal static IReadOnlyList<DialogSpec> All => Entries;
-#endif
-
 	internal static readonly DialogSpec ResetSession = Define(DialogKind.Confirmation, "Reset session ID?",
 		"The next request in ID mode will use a new ID. Your session mode and local collection will stay the same. Previous server records will not be erased.");
 	internal static readonly DialogSpec ClearLocalData = Define(DialogKind.Confirmation, "Clear local data?",
@@ -78,6 +54,43 @@ internal static partial class Dialogs
 	internal static readonly DialogSpec ReleasePageFailed = Define(DialogKind.Error, "Unable to open the release page",
 		"The system could not open the release link.");
 
+	internal static void PlaySound(DialogKind kind)
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			MessageBeep(kind switch
+			{
+				DialogKind.Confirmation => 0x30,
+				DialogKind.Information => 0x40,
+				DialogKind.Error => 0x10,
+				_ => 0
+			});
+		}
+		else if (OperatingSystem.IsMacOS())
+			NSBeep();
+	}
+
+	[LibraryImport("user32.dll")]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	private static partial bool MessageBeep(uint type);
+
+	[LibraryImport("/System/Library/Frameworks/AppKit.framework/AppKit")]
+	private static partial void NSBeep();
+
+	private static DialogSpec Define(DialogKind kind, string title, string message)
+	{
+		var dialog = new DialogSpec(kind, title, message);
+#if DEBUG
+		Entries.Add(dialog);
+#endif
+		return dialog;
+	}
+
+#if DEBUG
+
+	internal static IReadOnlyList<DialogSpec> All => Entries;
+#endif
+
 #if DEBUG
 	internal static readonly DialogSpec SimulateException = Define(DialogKind.Confirmation, "Simulate a UI exception?",
 		"This tests the global exception handler.");
@@ -96,13 +109,4 @@ internal static partial class Dialogs
 	internal static readonly DialogSpec LogFolderFailed = Define(DialogKind.Error, "Unable to open the log folder",
 		"The system could not open the log directory.");
 #endif
-
-	private static DialogSpec Define(DialogKind kind, string title, string message)
-	{
-		var dialog = new DialogSpec(kind, title, message);
-#if DEBUG
-		Entries.Add(dialog);
-#endif
-		return dialog;
-	}
 }
