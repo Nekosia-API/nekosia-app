@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1
+
+1. General quality improvements.
+2. Implemented automatic application error reporting via Bugsnag (disabled by default).
+3. Updated dependencies to their latest versions.
+4. Other fixes and improvements.
+
 ## 1.5.0
 
 1. The app now runs on Linux and macOS as well as Windows.
