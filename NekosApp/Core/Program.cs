@@ -12,6 +12,7 @@ internal static class Program
 	// App
 	internal static readonly string AppName = ExecutingAssembly.GetName().Name!;
 	internal static readonly string AppVersion = ExecutingAssembly.GetName().Version?.ToString()!;
+	internal static readonly string VersionLabel = AppVersion + (ExecutingAssembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+') is [_, { Length: >= 7 } commit] ? $" ({commit[..7]})" : "");
 	internal static readonly string WelcomePage = Path.Combine(BaseDirectory, "Resources", "Web", "home.html");
 	internal static Logger Logger = null!;
 

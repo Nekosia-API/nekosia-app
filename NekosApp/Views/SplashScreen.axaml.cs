@@ -18,7 +18,7 @@ public partial class SplashScreen : Window
 		InitializeComponent();
 		progressBar.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(250), Easing = new QuadraticEaseOut() } };
 		btnClose.Transitions = new Transitions { new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(50) } };
-		txtVersion.Text = $"Version {Program.AppVersion}";
+		txtVersion.Text = $"Version {Program.VersionLabel}";
 		string image = DateTime.Now.Hour is >= 6 and < 18 ? "day.jpg" : "night.jpg";
 		_background = ImageHelper.LoadBitmapImage(new Uri($"avares://Nekosia API/Resources/Images/{image}"));
 		splashImage.Source = _background;

@@ -23,7 +23,7 @@ internal static class EnvironmentInfo
 	internal static IReadOnlyList<EnvironmentDetail> Collect() =>
 	[
 		new("Application", typeof(EnvironmentInfo).Assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? Program.AppName),
-		new("Version", $"{Program.AppVersion} ({BuildConfiguration})"),
+		new("Version", $"{Program.VersionLabel}, {BuildConfiguration}"),
 		new(".NET runtime", RuntimeInformation.FrameworkDescription),
 		new("Avalonia", InformationalVersion(typeof(Application).Assembly)),
 		new("Browser engine", $"{BrowserEngine} {BrowserVersion()}"),

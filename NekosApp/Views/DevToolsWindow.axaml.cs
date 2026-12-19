@@ -30,7 +30,7 @@ public partial class DevToolsWindow : Window
 	{
 		InitializeComponent();
 		_initialized = true;
-		txtAppVersion.Text = $"Version {Program.AppVersion}";
+		txtAppVersion.Text = $"Version {Program.VersionLabel}";
 		txtAppName.Text = Program.AppName;
 		txtVersion.Text = Program.AppVersion;
 		txtDotNetVersion.Text = Environment.Version.ToString();

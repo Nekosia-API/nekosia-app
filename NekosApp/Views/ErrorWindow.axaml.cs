@@ -35,11 +35,11 @@ public partial class ErrorWindow : Window
 			ToolTip.SetTip(CloseButton, "Close this message");
 		}
 
-		Version.Text = $"Version {Program.AppVersion}";
+		Version.Text = $"Version {Program.VersionLabel}";
 		Message.Text = message;
 		txtExceptionType.Text = exception?.GetType().FullName ?? "No exception information available";
 		Details.Text = exception == null ? "N/A" : exception.StackTrace ?? "Stack trace not available";
-		_report = $"NEKOSIA API - ERROR REPORT\nVersion {Program.AppVersion}\n{DateTimeOffset.Now:O}\n{Environment.OSVersion}\n.NET {Environment.Version}\n\n{message}\n\n{exception}";
+		_report = $"NEKOSIA API - ERROR REPORT\nVersion {Program.VersionLabel}\n{DateTimeOffset.Now:O}\n{Environment.OSVersion}\n.NET {Environment.Version}\n\n{message}\n\n{exception}";
 		Closed += (_, _) =>
 		{
 			_showing = false;
