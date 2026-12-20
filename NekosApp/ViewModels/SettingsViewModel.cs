@@ -64,7 +64,8 @@ public sealed class SettingsViewModel : ObservableObject
 			new("ClearDataOnExit"),
 			new("ClearCacheOnExit"),
 			new("EnableDevTools"),
-			new("RelaxNotifications")
+			new("RelaxNotifications"),
+			new(LogHelper.CrashReportsSetting, true, LogHelper.SetCrashReports)
 		];
 		Options = options.ToDictionary(option => option.Key);
 		foreach (SettingOption option in options)
@@ -80,6 +81,7 @@ public sealed class SettingsViewModel : ObservableObject
 	}
 
 	public IReadOnlyDictionary<string, SettingOption> Options { get; }
+	public bool CanReportCrashes { get; } = LogHelper.CanReportCrashes;
 	public IReadOnlyList<EnvironmentDetail> SystemDetails { get; } = EnvironmentInfo.Collect();
 	public bool CanChangeDefaultCategory => Options["StartWithWindows"].Value || Options["AutoLoadImage"].Value;
 	public IReadOnlyList<ImageCategory> Categories { get; } = [new("Random (default)", ""), .. ImageCategory.All.OrderBy(c => c.Name)];

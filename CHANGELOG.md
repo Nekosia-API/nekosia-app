@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.2
+
+1. Added a switch in Settings to turn off error reporting (on by default).
+2. Updated dependencies to their latest versions.
+
 ## 1.5.1
 
 1. General quality improvements.

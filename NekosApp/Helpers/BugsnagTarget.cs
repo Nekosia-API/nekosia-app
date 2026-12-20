@@ -1,3 +1,4 @@
+#if BUGSNAG
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Reflection;
@@ -26,22 +27,18 @@ internal sealed class BugsnagTarget : AsyncTaskTarget
 			AutoCaptureSessions = false,
 			AppVersion = Program.AppVersion,
 			AppType = "desktop",
-#if DEBUG
-			ReleaseStage = "development"
-#else
 			ReleaseStage = "production"
-#endif
 		};
 	}
 
-	internal static BugsnagTarget? Create()
+	internal static string? EmbeddedKey
 	{
-		const string variable = "NEKOSIA_ANIME_IMAGES_BUGSNAG_API_KEY";
-		string? key = Environment.GetEnvironmentVariable(variable)
-		              ?? (OperatingSystem.IsWindows() ? Environment.GetEnvironmentVariable(variable, EnvironmentVariableTarget.User) : null)
-		              ?? typeof(Desktop).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-			              .FirstOrDefault(attribute => attribute.Key == "BugsnagApiKey")?.Value;
-		return Guid.TryParseExact(key, "N", out _) ? new BugsnagTarget(key!.Trim()) : null;
+		get
+		{
+			string? key = typeof(Desktop).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+				.FirstOrDefault(attribute => attribute.Key == "BugsnagApiKey")?.Value;
+			return Guid.TryParseExact(key, "N", out _) ? key!.Trim() : null;
+		}
 	}
 
 	protected override async Task WriteAsyncTask(LogEventInfo logEvent, CancellationToken cancellationToken)
@@ -91,3 +88,4 @@ internal sealed class BugsnagTarget : AsyncTaskTarget
 		response.EnsureSuccessStatusCode();
 	}
 }
+#endif

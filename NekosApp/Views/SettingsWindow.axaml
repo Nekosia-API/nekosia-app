@@ -69,6 +69,10 @@
 						<TextBlock Classes="section" Text="Advanced" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12" />
 						<CheckBox x:Name="chkEnableDevTools" Content="Enable browser developer tools" IsChecked="{Binding Options[EnableDevTools].Value}" />
 						<TextBlock Classes="caption" Text="On Windows, press F12 to open developer tools. On macOS and Linux, restart the app and use the page's context menu." Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+						<StackPanel IsVisible="{Binding CanReportCrashes}" Margin="0,12,0,0">
+							<CheckBox x:Name="chkCrashReports" Content="Send error reports" IsChecked="{Binding Options[CrashReports].Value}" />
+							<TextBlock Classes="caption" Text="Send error details, the app version, and system information to Bugsnag to help fix problems." Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+						</StackPanel>
 					</StackPanel>
 				</Border>
 				<Border Classes="SectionBorder">

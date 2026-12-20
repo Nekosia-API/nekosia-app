@@ -203,6 +203,7 @@ try
 	Check(File.Exists(download) && ConfigHelper.GetSetting("SessionType") == "0", "Clear local data keeps downloads and the selected mode");
 	CertificateChecks.Run(Check);
 
+#if BUGSNAG
 	using (var factory = new LogFactory())
 	{
 		const string key = "0123456789abcdef0123456789abcdef";
@@ -239,6 +240,7 @@ try
 		var runtime = item.GetProperty("metaData").GetProperty("runtime");
 		Check(runtime.GetProperty("timeZone").GetString() == TimeZoneInfo.Local.Id && runtime.GetProperty("localTime").GetDateTimeOffset() == item.GetProperty("device").GetProperty("time").GetDateTimeOffset(), "Bugsnag local time, time zone and UTC timestamp");
 	}
+#endif
 
 	handler.WaitForCancellation = true;
 	using var cancellation = new CancellationTokenSource();
