@@ -23,7 +23,19 @@ public enum BrowserData
 	All = History | Cache | Cookies
 }
 
-public sealed record BrowserNavigationResult(bool IsSuccess, bool IsCanceled, string Status);
+public sealed record BrowserNavigationResult(bool IsSuccess, bool IsCanceled, string Status, int HttpStatusCode = 0)
+{
+	internal void EnsureImageNavigationSucceeded()
+	{
+		if (!IsSuccess && !IsCanceled) throw new ImageNavigationException(this);
+	}
+}
+
+internal sealed class ImageNavigationException(BrowserNavigationResult result)
+	: InvalidOperationException($"Image navigation failed: {result.Status}")
+{
+	internal BrowserNavigationResult Result { get; } = result;
+}
 
 public sealed class BrowserHost : Decorator
 {
@@ -275,7 +287,7 @@ public sealed class BrowserHost : Decorator
 		if (WebView2 == null) return;
 		Source = WebView2.Source;
 		Complete(new BrowserNavigationResult(e.IsSuccess,
-			e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled, e.WebErrorStatus.ToString()));
+			e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled, e.WebErrorStatus.ToString(), e.HttpStatusCode));
 	}
 
 	private async void Complete(BrowserNavigationResult result)

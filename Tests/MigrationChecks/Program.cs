@@ -5,6 +5,8 @@ using AnimeImages.Data.Repositories;
 using AnimeImages.Helpers;
 using AnimeImages.Models;
 using AnimeImages.Services;
+using AnimeImages.ViewModels;
+using AnimeImages.Views.Controls;
 using Avalonia.Platform;
 using NLog;
 using App = AnimeImages.App;
@@ -124,6 +126,26 @@ try
 	ConfigHelper.SetSetting("GradientBackground", "False");
 	response.Image = new ImageUrls(response.Image!.Original, new ImageDetail("javascript:alert(1)"));
 	Check(await NekosiaService.CreateImagePageAsync(response, CancellationToken.None) == response.Image.Original!.Url, "Invalid compressed URL falls back to HTTPS original");
+	using (var model = new MainViewModel())
+	{
+		var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var failures = 0;
+		model.OperationFailed += _ => failures++;
+		model.DisplayPageAsync = (_, token) =>
+		{
+			started.SetResult(token);
+			return resume.Task;
+		};
+		var display = model.DisplayAsync(response);
+		var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+		var stop = model.StopAsync();
+		Check(token.IsCancellationRequested && model.Lifetime.IsCancellationRequested && !stop.IsCompleted, "Shutdown cancels and waits for notification images");
+		resume.SetResult();
+		await Task.WhenAll(display, stop).WaitAsync(TimeSpan.FromSeconds(5));
+		await model.DisplayAsync(response);
+		Check(!model.IsBusy && !model.HasImage && failures == 0, "Closed windows ignore late image results and new notifications");
+	}
 	var collectionUrl = await NekosiaService.CreateCollectionPageAsync();
 	var collection = await File.ReadAllTextAsync(new Uri(collectionUrl!).LocalPath);
 	const string marker = "<script type=\"application/json\" id=\"data\">";
@@ -214,6 +236,39 @@ try
 		logger.Error(new OperationCanceledException(), "Canceled");
 		factory.Flush();
 		Check(handler.Report == null, "Canceled operations skip Bugsnag");
+		JsonElement Capture(Exception exception, string context)
+		{
+			logger.Error(exception, context);
+			factory.Flush();
+			using var payload = JsonDocument.Parse(handler.Report!);
+			var captured = payload.RootElement.GetProperty("events")[0];
+			Check(captured.GetProperty("context").GetString() == context && !handler.Report!.Contains("private-value"), $"Safe report for {context}");
+			return captured.Clone();
+		}
+		new BrowserNavigationResult(false, true, "OperationCanceled").EnsureImageNavigationSucceeded();
+		new BrowserNavigationResult(true, false, "Success").EnsureImageNavigationSucceeded();
+		JsonElement failed;
+		try
+		{
+			new BrowserNavigationResult(false, false, "CannotConnect", 503).EnsureImageNavigationSucceeded();
+			throw new InvalidOperationException("Failed navigation was accepted");
+		}
+		catch (ImageNavigationException ex)
+		{
+			failed = Capture(ex, "Image navigation failed");
+		}
+		var web = failed.GetProperty("metaData").GetProperty("diagnostics");
+		Check(web.GetProperty("webErrorStatus").GetString() == "CannotConnect" && web.GetProperty("httpStatusCode").GetInt32() == 503 &&
+			failed.GetProperty("exceptions")[0].GetProperty("stacktrace").GetArrayLength() > 0, "Navigation reports preserve status and call site");
+		var http = Capture(new HttpRequestException(HttpRequestError.HttpProtocolError, "private-value", null, System.Net.HttpStatusCode.BadGateway),
+			"Image API request failed").GetProperty("metaData").GetProperty("diagnostics");
+		Check(http.GetProperty("httpRequestError").GetString() == "HttpProtocolError" && http.GetProperty("httpStatusCode").GetInt32() == 502, "HTTP diagnostics");
+		var offline = Capture(new HttpRequestException(HttpRequestError.NameResolutionError, "private-value"),
+			"Image API request failed").GetProperty("metaData").GetProperty("diagnostics");
+		Check(offline.GetProperty("httpRequestError").GetString() == "NameResolutionError" && !offline.TryGetProperty("httpStatusCode", out _), "Network failures omit unavailable HTTP status codes");
+		var sqlite = Capture(new Microsoft.Data.Sqlite.SqliteException("private-value", 19, 2067),
+			"Image collection save failed").GetProperty("metaData").GetProperty("diagnostics");
+		Check(sqlite.GetProperty("sqliteErrorCode").GetInt32() == 19 && sqlite.GetProperty("sqliteExtendedErrorCode").GetInt32() == 2067, "SQLite diagnostics");
 		logger.Error(new IOException("private-value"), "Unable to save setting {Key}", "private-value");
 		factory.Flush();
 		using var handled = JsonDocument.Parse(handler.Report!);

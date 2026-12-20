@@ -3,7 +3,9 @@
 ## 1.5.2
 
 1. Added a switch in Settings to turn off error reporting (on by default).
-2. Updated dependencies to their latest versions.
+2. Improved error reports for image loading, browser navigation, and database operations.
+3. Fixed pending image requests continuing after the window starts closing.
+4. Updated dependencies to their latest versions.
 
 ## 1.5.1
 

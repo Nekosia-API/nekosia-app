@@ -4,6 +4,8 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using AnimeImages.Core;
+using AnimeImages.Views.Controls;
+using Microsoft.Data.Sqlite;
 using Bugsnag;
 using Bugsnag.Payload;
 using NLog;
@@ -51,9 +53,25 @@ internal sealed class BugsnagTarget : AsyncTaskTarget
 		var report = new Report(_configuration, exception, state, [], null);
 		Event item = report.Event;
 		item.Context = logEvent.Message;
+		var diagnostics = new Dictionary<string, object>();
 		foreach (Bugsnag.Payload.Exception error in item.Exceptions)
 		{
 			error["message"] = $"{logEvent.Message} (0x{error.OriginalException.HResult:X8})";
+			switch (error.OriginalException)
+			{
+				case ImageNavigationException navigation:
+					diagnostics["webErrorStatus"] = navigation.Result.Status;
+					if (navigation.Result.HttpStatusCode > 0) diagnostics["httpStatusCode"] = navigation.Result.HttpStatusCode;
+					break;
+				case HttpRequestException http:
+					diagnostics["httpRequestError"] = http.HttpRequestError.ToString();
+					if (http.StatusCode is { } status) diagnostics["httpStatusCode"] = (int)status;
+					break;
+				case SqliteException sqlite:
+					diagnostics["sqliteErrorCode"] = sqlite.SqliteErrorCode;
+					diagnostics["sqliteExtendedErrorCode"] = sqlite.SqliteExtendedErrorCode;
+					break;
+			}
 			foreach (StackTraceLine frame in error.StackTrace)
 			{
 				frame.FileName = Path.GetFileName(frame.FileName?.Replace('\\', '/')) ?? "unknown";
@@ -61,6 +79,7 @@ internal sealed class BugsnagTarget : AsyncTaskTarget
 			}
 		}
 
+		if (diagnostics.Count > 0) item.Metadata["diagnostics"] = diagnostics;
 		DateTimeOffset time = new DateTimeOffset(logEvent.TimeStamp).ToLocalTime();
 		item.Device.Remove("hostname");
 		item.Device["time"] = time.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);

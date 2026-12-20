@@ -3,6 +3,7 @@ using AnimeImages.Core;
 using AnimeImages.Models;
 using AnimeImages.Services;
 using Avalonia.Media;
+using Microsoft.Data.Sqlite;
 
 namespace AnimeImages.ViewModels;
 
@@ -24,10 +25,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 	{
 		CategoryGroups = ImageCategory.Groups.Select(group => new CategoryGroupViewModel(group.Title,
 			group.Rows.Select(row => new CategoryRowViewModel(row.Select(category => new CategoryButtonViewModel(category.Name,
-				new AsyncCommand(_ => LoadAsync(category.Tag), ReportError))).ToArray())).ToArray())).ToArray();
+				new AsyncCommand(_ => LoadAsync(category.Tag), ex => ReportError(ex, "Image command failed")))).ToArray())).ToArray())).ToArray();
 	}
 
 	internal NekosiaResponse? CurrentImage { get; private set; }
+	internal CancellationToken Lifetime => _lifetime.Token;
 	public Func<string, CancellationToken, Task>? DisplayPageAsync { get; set; }
 	public IReadOnlyList<CategoryGroupViewModel> CategoryGroups { get; }
 	public string Status
@@ -106,10 +108,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
 	public event Action<Exception>? OperationFailed;
 
-	public Task LoadAsync(string category)
+	public Task LoadAsync(string category) => StartLoadAsync(category, null);
+
+	internal Task DisplayAsync(NekosiaResponse response) => StartLoadAsync("", response);
+
+	private Task StartLoadAsync(string category, NekosiaResponse? image)
 	{
 		if (_disposed || _lifetime.IsCancellationRequested) return Task.CompletedTask;
-		Task operation = LoadCoreAsync(category);
+		Task operation = LoadCoreAsync(category, image);
 		_operations.Add(operation);
 		_ = RemoveWhenCompleteAsync(operation);
 		return operation;
@@ -127,24 +133,35 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 		}
 	}
 
-	private async Task LoadCoreAsync(string category)
+	private async Task LoadCoreAsync(string category, NekosiaResponse? image)
 	{
 		_request?.Cancel();
 		using var request = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
 		_request = request;
 		IsBusy = true;
 		Status = "Finding a little inspiration...";
+		string context = image == null ? "Image API request failed" : "Notification image validation failed";
 		try
 		{
-			NekosiaResponse response = await NekosiaService.FetchAsync(category, request.Token);
-			await DisplayAsync(response, request.Token);
+			NekosiaResponse response = image == null
+				? await NekosiaService.FetchAsync(category, request.Token)
+				: NekosiaService.Validate(image);
+			request.Token.ThrowIfCancellationRequested();
+			context = "Image preview creation failed";
+			string url = await NekosiaService.CreateImagePageAsync(response, request.Token);
+			request.Token.ThrowIfCancellationRequested();
+			context = "Image browser display failed";
+			if (DisplayPageAsync != null) await DisplayPageAsync(url, request.Token);
+			request.Token.ThrowIfCancellationRequested();
+			context = "Image details update failed";
+			UpdateImage(response);
 		}
 		catch (OperationCanceledException) when (request.IsCancellationRequested)
 		{
 		}
 		catch (Exception ex)
 		{
-			ReportError(ex);
+			ReportError(ex, ex is SqliteException ? "Image collection save failed" : context);
 		}
 		finally
 		{
@@ -156,12 +173,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 		}
 	}
 
-	internal async Task DisplayAsync(NekosiaResponse response, CancellationToken cancellationToken = default)
+	private void UpdateImage(NekosiaResponse response)
 	{
-		NekosiaService.Validate(response);
-		string url = await NekosiaService.CreateImagePageAsync(response, cancellationToken);
-		cancellationToken.ThrowIfCancellationRequested();
-		if (DisplayPageAsync != null) await DisplayPageAsync(url, cancellationToken);
 		CurrentImage = response;
 		Category = response.Category?.ToUpperInvariant() ?? "-";
 		Anime = response.Anime?.Title ?? "-";
@@ -187,10 +200,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 		Status = "Ready for another discovery.";
 	}
 
-	public void ReportError(Exception ex)
+	internal void ReportError(Exception ex, string context)
 	{
-		Program.Logger.Error(ex, "Image operation failed");
-		Status = ex is TaskCanceledException ? "The request timed out. Try again." : $"Unable to load image: {ex.Message}";
+		Program.Logger.Error(ex, context);
+		if (_disposed || _lifetime.IsCancellationRequested) return;
+		Status = ex is TaskCanceledException or TimeoutException ? "The request timed out. Try again." : $"Unable to load image: {ex.Message}";
 		OperationFailed?.Invoke(ex);
 	}
 

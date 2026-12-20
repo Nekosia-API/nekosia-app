@@ -113,8 +113,9 @@ public partial class MainWindow : Window
 
 	private async Task DisplayPageAsync(string url, CancellationToken cancellationToken)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
 		ImageBrowser.IsVisible = true;
-		await ImageBrowser.Ready.WaitAsync(cancellationToken);
+		await ImageBrowser.Ready.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
 		cancellationToken.ThrowIfCancellationRequested();
 		CloseBrowser();
 		ImageBrowser.Navigate(url);
@@ -125,6 +126,8 @@ public partial class MainWindow : Window
 		if (_closing) return;
 		if (e.CloseReason == WindowCloseReason.OSShutdown)
 		{
+			_closing = true;
+			_model.Dispose();
 			if (ExitClearData() != BrowserData.None) ConfigHelper.SetSetting(PendingClearKey, "True");
 			return;
 		}
@@ -167,32 +170,40 @@ public partial class MainWindow : Window
 
 	private async void ImageNavigationCompleted(object? sender, BrowserNavigationResult e)
 	{
+		if (_closePending || _closing) return;
 		try
 		{
 			BackButton.IsEnabled = ImageBrowser.CanGoBack;
 			ForwardButton.IsEnabled = ImageBrowser.CanGoForward;
-			if (!e.IsSuccess)
-			{
-				if (!e.IsCanceled)
-					_model.ReportError(new InvalidOperationException($"Image navigation failed: {e.Status}"));
-				return;
-			}
+			e.EnsureImageNavigationSucceeded();
+			if (e.IsCanceled) return;
+		}
+		catch (Exception ex)
+		{
+			_model.ReportError(ex, "Image navigation failed");
+			return;
+		}
 
+		try
+		{
 			string url = ImageBrowser.Source;
 			if (url == "about:blank" || url.Equals(_lastHistoryUrl, StringComparison.OrdinalIgnoreCase)) return;
 			_lastHistoryUrl = url;
 			string title = await ImageBrowser.GetTitleAsync();
+			if (_closePending || _closing) return;
 			long id = await Task.Run(() => BrowserHistoryRepository.AddVisit(url, title));
-			if (id > 0) await FaviconService.GetAsync(url, id);
+			if (id > 0 && !_closePending && !_closing) await FaviconService.GetAsync(url, id);
 		}
 		catch (Exception ex)
 		{
-			_model.ReportError(ex);
+			Program.Logger.Error(ex, "Image browser history update failed");
 		}
 	}
 
 	public async void NavigateToUrl(string url)
 	{
+		if (_closePending || _closing) return;
+		CancellationToken lifetime = _model.Lifetime;
 		try
 		{
 			string? resolved = NekosiaService.ResolveHistoryUrl(url);
@@ -201,7 +212,7 @@ public partial class MainWindow : Window
 				throw new InvalidOperationException("This address cannot be opened in Nekosia.");
 			if (NekosiaService.OpensInImageBrowser(uri))
 			{
-				await DisplayPageAsync(uri.AbsoluteUri, CancellationToken.None);
+				await DisplayPageAsync(uri.AbsoluteUri, lifetime);
 				return;
 			}
 
@@ -209,9 +220,13 @@ public partial class MainWindow : Window
 			Workspace.IsVisible = false;
 			ExternalBrowser.Navigate(uri.AbsoluteUri);
 		}
+		catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+		{
+			return;
+		}
 		catch (Exception ex)
 		{
-			_model.ReportError(ex);
+			_model.ReportError(ex, "Opening address failed");
 		}
 	}
 
@@ -265,12 +280,13 @@ public partial class MainWindow : Window
 		try
 		{
 			string? url = await NekosiaService.CreateCollectionPageAsync();
+			if (_closePending || _closing) return;
 			if (url == null) await Dialogs.EmptyCollection.ShowAsync(this);
 			else NavigateToUrl(url);
 		}
 		catch (Exception ex)
 		{
-			_model.ReportError(ex);
+			_model.ReportError(ex, "Opening image collection failed");
 		}
 	}
 
@@ -286,6 +302,7 @@ public partial class MainWindow : Window
 
 	internal async void OnNotificationClicked()
 	{
+		if (_closePending || _closing) return;
 		try
 		{
 			if (NotificationHelper.LastImage is { } image) await _model.DisplayAsync(image);
@@ -293,7 +310,7 @@ public partial class MainWindow : Window
 		}
 		catch (Exception ex)
 		{
-			_model.ReportError(ex);
+			_model.ReportError(ex, "Opening notification image failed");
 		}
 	}
 
