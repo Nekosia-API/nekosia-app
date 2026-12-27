@@ -1,5 +1,6 @@
 <Project>
 	<Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
 	<PropertyGroup>
 		<TargetsWindows Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier.StartsWith('win'))</TargetsWindows>
 		<TargetsWindows Condition="'$(TargetsWindows)' == ''">$([MSBuild]::IsOSPlatform('Windows'))</TargetsWindows>
@@ -11,17 +12,16 @@
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
 		<TargetFramework>net11.0</TargetFramework>
-		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-		<AnalysisLevel>latest-recommended</AnalysisLevel>
 
 		<AssemblyName>Nekosia API</AssemblyName>
 		<RootNamespace>AnimeImages</RootNamespace>
 		<StartupObject>AnimeImages.Desktop</StartupObject>
 		<ApplicationIcon>Resources\Images\catgirl.ico</ApplicationIcon>
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
 
-		<Title>$(AssemblyName)</Title>
-		<FileDescription>Nekosia API App</FileDescription>
+		<AssemblyTitle>Anime Images</AssemblyTitle>
+		<Description>Nekosia API App</Description>
 
 		<PackageProjectUrl>https://nekosia.cat</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/Nekosia-API/nekosia-app</RepositoryUrl>
@@ -29,24 +29,23 @@
 		<PackageTags>Nekosia;API;App;Neko</PackageTags>
 
 		<Platforms>x64;x86;ARM64</Platforms>
-		<Prefer32Bit>false</Prefer32Bit>
-
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-		<AssemblyTitle>Anime Images</AssemblyTitle>
+		<AnalysisLevel>latest-recommended</AnalysisLevel>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(TargetsWindows)' == 'True'">
 		<TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
 		<SupportedOSPlatformVersion>10.0.18362.0</SupportedOSPlatformVersion>
-		<ApplicationManifest>Properties\app.manifest</ApplicationManifest>
 		<RuntimeIdentifiers>win-x64;win-x86;win-arm64</RuntimeIdentifiers>
+		<ApplicationManifest>Properties\app.manifest</ApplicationManifest>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(TargetsWindows)' != 'True'">
 		<RuntimeIdentifiers>linux-x64;linux-arm64;osx-x64;osx-arm64</RuntimeIdentifiers>
-		<AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
 		<AppendRuntimeIdentifierToOutputPath>true</AppendRuntimeIdentifierToOutputPath>
+		<AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+		<WebView2NeverCopyLoaderDllToOutputDirectory>true</WebView2NeverCopyLoaderDllToOutputDirectory>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' != 'AnyCPU'">
@@ -55,53 +54,10 @@
 		<RuntimeIdentifier Condition="'$(Platform)' == 'ARM64'">$(HostRid)-arm64</RuntimeIdentifier>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(TargetsWindows)' != 'True'">
-		<WebView2NeverCopyLoaderDllToOutputDirectory>true</WebView2NeverCopyLoaderDllToOutputDirectory>
-	</PropertyGroup>
-
 	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
 		<DebugType>embedded</DebugType>
 		<PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
 	</PropertyGroup>
-
-	<ItemGroup Condition="'$(Configuration)' != 'Debug'">
-		<AvaloniaXaml Remove="Views\DevToolsWindow.axaml" />
-		<Compile Remove="Views\DevToolsWindow.axaml.cs" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<Content Include="Resources\Images\catgirl.ico">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-	</ItemGroup>
-
-	<ItemGroup>
-		<InternalsVisibleTo Include="MigrationChecks" />
-	</ItemGroup>
-
-	<ItemGroup Condition="'$(CrashReporting)' == 'true'">
-		<AssemblyMetadata Include="BugsnagApiKey" Value="$(NEKOSIA_ANIME_IMAGES_BUGSNAG_API_KEY)" />
-		<PackageReference Include="Bugsnag" Version="4.1.1" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<AvaloniaResource Include="Resources\Images\**" />
-		<None Update="Resources\Web\collection.html">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
-		<None Update="Resources\Web\gradient.css">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
-		<None Update="Resources\Web\gradient.js">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
-		<None Update="Resources\Web\home.html">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
-		<None Update="NLog.config">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
-	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="Avalonia" Version="12.2.2" />
@@ -113,15 +69,48 @@
 		<PackageReference Include="NLog" Version="6.2.2" />
 	</ItemGroup>
 
+	<ItemGroup Condition="'$(CrashReporting)' == 'true'">
+		<PackageReference Include="Bugsnag" Version="4.1.1" />
+		<AssemblyMetadata Include="BugsnagApiKey" Value="$(NEKOSIA_ANIME_IMAGES_BUGSNAG_API_KEY)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="MigrationChecks" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="Resources\Images\catgirl.ico" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="NLog.config" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="Resources\Web\collection.html" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="Resources\Web\gradient.css" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="Resources\Web\gradient.js" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="Resources\Web\home.html" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<AvaloniaResource Include="Resources\Images\**" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(Configuration)' != 'Debug'">
+		<AvaloniaXaml Remove="Views\DevToolsWindow.axaml" />
+		<Compile Remove="Views\DevToolsWindow.axaml.cs" />
+	</ItemGroup>
+
 	<Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
 	<ItemGroup>
 		<Reference Remove="@(Reference-&gt;WithMetadataValue('Filename', 'Microsoft.Web.WebView2.Wpf'));@(Reference-&gt;WithMetadataValue('Filename', 'Microsoft.Web.WebView2.WinForms'))" />
 	</ItemGroup>
+
 	<Target Name="RemoveDependencySymbols" AfterTargets="ResolveAssemblyReferences">
 		<ItemGroup>
 			<ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.pdb'" />
 		</ItemGroup>
 	</Target>
+
 	<Target Name="RemoveDependencySymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
 		<ItemGroup>
 			<ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />

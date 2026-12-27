@@ -1,4 +1,4 @@
-# CLAUDE.md
+# Development notes
 
 **Nekosia API App** (internally "Anime Images") is a .NET 11 Avalonia desktop application for Windows, macOS and Linux that browses anime images from the Nekosia API (api.nekosia.cat). It includes browsing history with favicon caching, session management, an embedded native browser and relaxation toast notifications.
 
