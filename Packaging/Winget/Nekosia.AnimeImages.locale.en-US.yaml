@@ -6,6 +6,7 @@ PackageLocale: en-US
 Publisher: Nekosia
 PublisherUrl: https://nekosia.cat
 PublisherSupportUrl: https://nekosia.cat/#support
+PrivacyUrl: https://nekosia.cat/documentation?page=privacy-policy#anime-images
 PackageName: Nekosia API App
 PackageUrl: https://github.com/Nekosia-API/nekosia-app
 License: MIT
