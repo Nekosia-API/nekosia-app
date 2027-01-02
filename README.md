@@ -83,7 +83,7 @@ Every contribution, no matter how small, helps us build a more complete, accurat
 
 <div align="center">
   <a href="https://nekosia.cat/booru">
-    <img src="https://img.shields.io/badge/Explore-Nekosia%20Booru-e8a0bf?style=for-the-badge" alt="Explore Nekosia Booru"/>
+    <img src="https://img.shields.io/badge/Explore-Nekosia%20Booru-e8a0bf?style=for-the-badge" alt="Explore Nekosia Booru">
   </a>
   <p><sub>Your next favorite illustration might already be waiting for you.</sub></p>
 </div>
@@ -133,7 +133,7 @@ Choose the installation method that suits you best and start exploring the color
 A convenient way to install the application on Windows.
 
 <a href="https://apps.microsoft.com/detail/9nz8kh3v9vgb">
-  <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft Store"/>
+  <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft Store" width="200">
 </a>
 
 ### Windows Package Manager (WinGet)
