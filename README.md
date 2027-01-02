@@ -82,13 +82,10 @@ Every contribution, no matter how small, helps us build a more complete, accurat
 *Together, we can make the world of Nekosia even more beautiful. ♡*
 
 <div align="center">
-
   <a href="https://nekosia.cat/booru">
     <img src="https://img.shields.io/badge/Explore-Nekosia%20Booru-e8a0bf?style=for-the-badge" alt="Explore Nekosia Booru"/>
   </a>
-
   <p><sub>Your next favorite illustration might already be waiting for you.</sub></p>
-
 </div>
 
 ## 🍵 A little moment of relaxation
@@ -139,6 +136,14 @@ A convenient way to install the application on Windows.
   <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft Store"/>
 </a>
 
+### Windows Package Manager (WinGet)
+
+Run this command in PowerShell or Command Prompt to install the app and create a desktop shortcut.
+
+```powershell
+winget install --id Nekosia.AnimeImages --exact --source winget --custom "/MERGETASKS=desktopicon"
+```
+
 ### GitHub Releases
 
 The latest releases, installers, archives, and changelogs are available directly on GitHub.
@@ -165,14 +170,6 @@ Choose the appropriate file for your operating system and processor architecture
 - `.zip` - application archive for Windows.
 - `.tar.gz` - application archive for Linux or macOS.
 - `SHA256SUMS.txt` - SHA-256 checksums for verifying the integrity of downloaded files.
-
-### Windows Package Manager (WinGet)
-
-![WinGet](https://img.shields.io/badge/WinGet-Coming%20soon-f4b8cd?style=flat-square)
-
-Installation through the Windows Package Manager (WinGet) will be available soon.
-
-Planned package identifier: `Nekosia.AnimeImages`.
 
 ## 🌷 Technologies
 
